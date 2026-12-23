@@ -1,6 +1,5 @@
-import { CapacitorHttp } from "@capacitor/core";
 import { Mark } from "./logo";
-import { offline, server, mobile, currency, factor } from "./finance";
+import { offline, currency, factor } from "./finance";
 import { localRequest } from "./local";
 import { useEffect, useState, useRef, type ReactNode, type FormEvent } from "react";
 import {
@@ -114,48 +113,8 @@ export function minor(input: string, denominator = factor()) {
   const [whole, part = ""] = input.split(".");
   return Number(whole) * 100 + Number(part.padEnd(2, "0"));
 }
-let bearer = "";
-window.addEventListener("signedout", () => {
-  bearer = "";
-});
-async function nativeRequest<T>(path: string, body: unknown, method: string): Promise<T> {
-  if (!navigator.onLine && !["localhost", "127.0.0.1"].includes(new URL(server).hostname))
-    throw Error("Internet is required for your connected ledger. Reconnect and retry.");
-  const result = await CapacitorHttp.request({
-    url: `${server}/api${path}`,
-    method,
-    data: body,
-    headers: {
-      "Content-Type": "application/json",
-      "X-Outlay": "native",
-      "X-Currency": currency,
-      ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}),
-    },
-    disableRedirects: true,
-    connectTimeout: 8000,
-    readTimeout: 15000,
-    responseType: "json",
-  }).catch(() => {
-    throw Error(
-      "Cannot reach the server. Check your internet connection, address and HTTPS certificate.",
-    );
-  });
-  if (result.status === 401 && bearer) window.dispatchEvent(new Event("signedout"));
-  if (result.status < 200 || result.status >= 300 || typeof result.data !== "object" || !result.data)
-    throw Error(result.data?.error || "Check your SpendMeld server address.");
-  if (["/login", "/register", "/google/mobile", "/phone/verify"].includes(path)) {
-    const { token, ...identity } = result.data;
-    if (typeof token !== "string" || !token)
-      throw Error("Update your SpendMeld server to support mobile sign-in.");
-    bearer = token;
-    return identity as T;
-  }
-  return result.data;
-}
-
 export async function api<T>(path: string, body?: unknown, method = body ? "POST" : "GET"): Promise<T> {
   if (offline) return localRequest<T>(path, body, method);
-  if (mobile && !import.meta.env.DEV) return nativeRequest<T>(path, body, method);
   const response = await fetch(`/api${path}`, {
     method,
     headers: {

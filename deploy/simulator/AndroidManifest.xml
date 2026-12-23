@@ -1,4 +1,0 @@
-<!-- SpendMeld simulator only -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-  <application android:networkSecurityConfig="@xml/outlay_dev_network" />
-</manifest>

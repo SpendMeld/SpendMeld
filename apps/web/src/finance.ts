@@ -3,26 +3,7 @@ import { currencySchema, currencies, scale } from "../../api/src/contracts";
 export { currencies, scale };
 export const factor = () => scale(currency);
 export const mobile = import.meta.env.MODE === "offline";
-export let offline = mobile;
-export let server = "";
-export function connect(value: string) {
-  if (!mobile) throw Error("Choose your server in the mobile app");
-  if (
-    import.meta.env.DEV &&
-    value === location.origin &&
-    ["localhost", "127.0.0.1"].includes(location.hostname)
-  ) {
-    server = location.origin;
-    offline = false;
-    return;
-  }
-  const url = new URL(value.includes("://") ? value : `https://${value}`);
-  if (url.protocol !== "https:" || url.username || url.password || url.href !== `${url.origin}/`)
-    throw Error("Enter a trusted HTTPS server without a path or credentials.");
-  server = url.origin;
-  offline = false;
-  localStorage.setItem("server", server);
-}
+export const offline = mobile;
 export let currency = currencySchema.catch("INR").parse(localStorage.getItem("currency"));
 export function chooseCurrency(value: string) {
   currency = currencySchema.parse(value);

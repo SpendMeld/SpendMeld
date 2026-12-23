@@ -18,6 +18,8 @@ if (
   (!secure && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin))
 )
   throw Error("APP_ORIGIN needs an exact HTTPS origin or local HTTP origin");
+if (process.env.OUTLAY_TLS === "yes" && (!secure || provider === "local"))
+  throw Error("Hosted workspaces require HTTPS and production authentication.");
 const cookie = secure ? "__Host-outlay" : "outlay";
 const options = { httpOnly: true, secure, sameSite: "strict" as const, path: "/" };
 const session = (req: Request) =>
@@ -73,6 +75,8 @@ const passwords = process.env.PASSWORD_LOGIN === "yes" || (!secure && !process.e
 const registration =
   passwords &&
   (process.env.PASSWORD_REGISTRATION === "yes" || (!secure && !process.env.PASSWORD_REGISTRATION));
+if (process.env.OUTLAY_TLS === "yes" && !google && provider === "off" && !passwords)
+  throw Error("Enable Google, Twilio Verify or password login before starting production.");
 auth.get("/options", (_req, res) =>
   res.json({ google: !!google, passwords, registration, phone: provider, workspace }),
 );

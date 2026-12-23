@@ -1,4 +1,5 @@
-name: outlay
+# Local development only. Defaults are public, isolated demo credentials.
+name: spendmeld-dev
 x-app: &app
   read_only: true
   cap_drop: [ALL]
@@ -16,8 +17,8 @@ services:
     environment:
       POSTGRES_DB: outlay
       POSTGRES_USER: outlay_owner
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run sh scripts/setup.sh}
-      OUTLAY_PASSWORD: ${OUTLAY_PASSWORD:?Run sh scripts/setup.sh}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-owner-spendmeld}
+      OUTLAY_PASSWORD: ${OUTLAY_PASSWORD:-local-app-spendmeld}
     volumes:
       - dbdata:/var/lib/postgresql
       - ./deploy/init.sql:/docker-entrypoint-initdb.d/01-roles.sql:ro
@@ -35,7 +36,7 @@ services:
       PGHOST: db
       PGDATABASE: outlay
       PGUSER: outlay_owner
-      PGPASSWORD: ${POSTGRES_PASSWORD:?Run sh scripts/setup.sh}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-local-owner-spendmeld}
       GRANT_RUNTIME: "yes"
     depends_on:
       db:
@@ -45,24 +46,27 @@ services:
     <<: *app
     build: *api
     restart: unless-stopped
+    ports: ["127.0.0.1:8025:8025"]
+    develop:
+      watch:
+        - {action: rebuild, path: ./apps/api/src}
     mem_limit: 768m
     environment:
       PGHOST: db
       PGDATABASE: outlay
       PGUSER: outlay_app
-      PGPASSWORD: ${OUTLAY_PASSWORD:?Run sh scripts/setup.sh}
-      APP_ORIGIN: ${APP_ORIGIN:?Set APP_ORIGIN in .env}
+      PGPASSWORD: ${OUTLAY_PASSWORD:-local-app-spendmeld}
+      APP_ORIGIN: http://localhost:${WEB_PORT:-8080}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
-      PASSWORD_LOGIN: ${PASSWORD_LOGIN:-}
-      PASSWORD_REGISTRATION: ${PASSWORD_REGISTRATION:-}
-      WORKSPACE_MODE: ${WORKSPACE_MODE:-local}
+      PASSWORD_LOGIN: "yes"
+      PASSWORD_REGISTRATION: "yes"
+      WORKSPACE_MODE: local
       ALTERNATE_WORKSPACE_URL: ${ALTERNATE_WORKSPACE_URL:-}
-      SMS_PROVIDER: ${SMS_PROVIDER:-off}
+      NODE_ENV: development
+      SMS_CONTAINER: "yes"
+      SMS_PROVIDER: local
       SMS_PREFIXES: ${SMS_PREFIXES:-+91}
-      TWILIO_VERIFY_SERVICE_SID: ${TWILIO_VERIFY_SERVICE_SID:-}
-      TWILIO_API_KEY_SID: ${TWILIO_API_KEY_SID:-}
-      TWILIO_API_KEY_SECRET: ${TWILIO_API_KEY_SECRET:-}
       BACKUP_ADMIN_ID: ${BACKUP_ADMIN_ID:-}
       TRUST_PROXY: "1"
     depends_on:
@@ -90,7 +94,7 @@ services:
       PGHOST: db
       PGDATABASE: outlay
       PGUSER: outlay_app
-      PGPASSWORD: ${OUTLAY_PASSWORD:?Run sh scripts/setup.sh}
+      PGPASSWORD: ${OUTLAY_PASSWORD:-local-app-spendmeld}
     volumes: ["backup_data:/backups"]
     healthcheck:
       test: ["CMD", "node", "dist/backup-worker.js", "health"]
@@ -103,6 +107,11 @@ services:
         condition: service_completed_successfully
     networks: [data]
   web:
+    develop:
+      watch:
+        - {action: rebuild, path: ./apps/web/src}
+        - {action: rebuild, path: ./apps/web/index.html}
+        - {action: rebuild, path: ./apps/api/src}
     <<: *app
     build:
       context: .

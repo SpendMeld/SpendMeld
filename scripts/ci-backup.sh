@@ -5,7 +5,7 @@ set -euo pipefail
 umask 077
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-dc() { docker compose -f compose.yaml -f compose.sms-dev.yaml --profile backups "$@"; }
+dc() { docker compose -f compose.yaml --profile backups "$@"; }
 db() { dc exec -T db "$@"; }
 dc build backup
 dc run --rm -T --no-deps --entrypoint age-keygen backup > "$tmp/key"

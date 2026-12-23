@@ -8,7 +8,7 @@ const origin = process.env.APP_ORIGIN ?? "http://localhost:8080";
 assert.match(origin, /^http:\/\/localhost:\d+$/);
 const mobile = process.argv.includes("--mobile");
 const config = await (await fetch(`${origin}/api/options`)).json();
-assert.equal(config.phone, "local", "Start the localhost SMS override first");
+assert.equal(config.phone, "local", "Start the default local Compose stack first");
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH ?? "/usr/bin/google-chrome",
 });

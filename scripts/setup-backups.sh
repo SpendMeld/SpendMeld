@@ -4,7 +4,8 @@ set -euo pipefail
 umask 077
 cd "$(dirname "$0")/.."
 file=${1:-.env}
-case "$file" in .env|.env.remote|.env.dev) ;; *) echo "Choose .env, .env.remote or .env.dev" >&2;exit 1;; esac
+case "$file" in .env|.env.prod) ;; *) echo "Choose .env or .env.prod" >&2;exit 1;; esac
+if [[ "$file" == .env && ! -e "$file" && ! -L "$file" ]]; then (set -C; : > "$file"); fi
 if [[ ! -f "$file" || -L "$file" ]];then
  echo "Start the selected installation first. Missing regular environment file." >&2;exit 1
 fi
@@ -27,9 +28,9 @@ if [[ -z "$recipient" ]];then
     age-keygen -o "$identity"
     recipient=$(age-keygen -y "$identity")
  else
-    docker build --target backup -f apps/api/Dockerfile -t outlay-backup-tools:0.4.0 .
-    docker run --rm --network none --entrypoint age-keygen outlay-backup-tools:0.4.0 >"$identity"
-    recipient=$(docker run --rm -i --network none --entrypoint age-keygen outlay-backup-tools:0.4.0 -y <"$identity")
+    docker build --target backup -f apps/api/Dockerfile -t spendmeld-backup-tools:0.5.0 .
+    docker run --rm --network none --entrypoint age-keygen spendmeld-backup-tools:0.5.0 >"$identity"
+    recipient=$(docker run --rm -i --network none --entrypoint age-keygen spendmeld-backup-tools:0.5.0 -y <"$identity")
  fi
  chmod 600 "$identity"
  printf 'Private recovery key saved in %s\nCopy it to secure offline storage. Losing it prevents recovery.\n' "$identity"

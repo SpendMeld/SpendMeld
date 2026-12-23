@@ -42,7 +42,7 @@ const expired = () => {
 };
 
 // This listener is separate from the public HTTP router. The developer Compose
-// overlay publishes only its loopback port. Never tunnel or reverse-proxy it.
+// stack publishes only its loopback port. Never tunnel or reverse-proxy it.
 export function startInbox() {
   if (provider !== "local") return;
   const server = createServer((req, res) => {

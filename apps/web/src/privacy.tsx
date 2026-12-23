@@ -48,7 +48,7 @@ export function Privacy() {
       </p>
       <p>
         With Google sign-in, Google provides a verified email, name and account identifier. The mobile
-        client remembers the chosen server address. Members can see their group’s history, balances,
+        client uses the server you choose for this session. Members can see their group’s history, balances,
         member names and participant identifiers. Anyone with a valid invite can join. Personal entries
         stay outside the group. There is no advertising SDK or bank connection. Any report you share
         leaves the service under your control.

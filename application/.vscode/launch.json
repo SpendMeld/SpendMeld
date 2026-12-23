@@ -1,0 +1,8 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {"name":"SpendMeld • local or offline","request":"launch","type":"dart","program":"lib/main.dart","flutterMode":"debug"},
+    {"name":"SpendMeld • remote","request":"launch","type":"dart","program":"lib/main.dart","flutterMode":"debug","toolArgs":["--dart-define=API_URL=${input:origin}"]}
+  ],
+  "inputs":[{"id":"origin","type":"promptString","description":"Trusted HTTPS SpendMeld origin without /api"}]
+}

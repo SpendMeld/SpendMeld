@@ -3,7 +3,6 @@ import { QrCode, Download, LockKeyhole, Trash2, ShieldCheck, CreditCard } from "
 import { z } from "zod";
 import { Form, minor, type User } from "./core";
 import { Mark } from "./logo";
-import { server } from "./finance";
 import { saveFile } from "./native";
 import { create, unlock, seal, commit, current } from "./vault";
 
@@ -162,7 +161,7 @@ const card = z.strictObject({
 const cards = z.array(card).max(60);
 type Cards = z.infer<typeof cards>;
 type Vault = Awaited<ReturnType<typeof create<Cards>>>;
-export const cardSlot = (id: string) => `cards:${server}:${id}`;
+export const cardSlot = (id: string) => `cards::${id}`;
 export async function eraseCards(id: string) {
   const slot = cardSlot(id),
     box = await current(slot);

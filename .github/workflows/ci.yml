@@ -69,23 +69,15 @@ jobs:
           node-version: 26
       - run: npm ci --ignore-scripts
       - run: |
-          sh scripts/setup.sh
           docker compose config -q
           docker compose --profile backups config -q
-          docker compose -f compose.yaml -f compose.dev.yaml config -q
-          docker compose -f compose.yaml -f compose.sms-dev.yaml -f compose.simulator.yaml config -q
-          docker compose -f compose.yaml -f compose.sms-dev.yaml up -d --build --wait
+          PGOWNER_PASSWORD=ci-owner PGPASSWORD=ci-runtime docker compose --env-file .env.prod.example -f compose.prod.yaml --profile backups config -q
+          docker compose up -d --wait
           curl --retry 12 --retry-connrefused --retry-delay 2 -fsS http://localhost:8080/
           npm run browser
           npm run phone:test
-          npm run mobile:sync
+          npm run offline -w @outlay/web
           npm run device:test
-          npm run connected:test
           bash scripts/ci-backup.sh
-          docker compose -f compose.yaml -f compose.sms-dev.yaml down
-          sh scripts/demo-pair.sh up
-          npm run workspaces:test
       - if: always()
-        run: |
-          sh scripts/demo-pair.sh down
-          docker compose -f compose.yaml -f compose.sms-dev.yaml --profile backups down -v
+        run: docker compose --profile backups down -v

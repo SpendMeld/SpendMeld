@@ -12,3 +12,6 @@ updates:
   - package-ecosystem: gradle
     directory: /application/android
     schedule: {interval: weekly}
+  - package-ecosystem: pub
+    directory: /application
+    schedule: {interval: weekly}

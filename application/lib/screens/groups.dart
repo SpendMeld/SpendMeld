@@ -1,0 +1,296 @@
+part of 'home.dart';
+
+extension _Groups on _HomeState {
+  List<Widget> groupList() => [
+    heading('Shared expenses'),
+    Text(
+      db.online
+          ? 'Invite signed-in members. Pull down to refresh.'
+          : 'Participants are local names in this vault.',
+    ),
+    Wrap(
+      spacing: 10,
+      children: [
+        FilledButton(
+          onPressed: () => run(newGroup),
+          child: const Text('New group'),
+        ),
+        if (db.online)
+          OutlinedButton(
+            onPressed: () => run(join),
+            child: const Text('Join by code'),
+          ),
+      ],
+    ),
+    for (final i in inbox)
+      tile(
+        Icons.mail_outline,
+        i['name'],
+        '${i["sender"]} · ${i["currency"]}',
+        () => run(() async {
+          final d = await ask(context, 'Reply to invitation', [
+            const Field(
+              'reply',
+              'Decision',
+              choices: ['Accept', 'Decline'],
+              value: 'Accept',
+            ),
+          ]);
+          if (d != null) {
+            await db.call('/groups/${i["id"]}/reply', {
+              'accept': d['reply'] == 'Accept',
+            });
+          }
+        }),
+      ),
+    for (final g in groups)
+      tile(
+        Icons.group_outlined,
+        g['name'],
+        '${g["size"]} members · ${g["archived"] == true ? "Archived" : cash(g["net"])}',
+        () => run(() => openGroup(g)),
+      ),
+  ];
+  Future<void> newGroup() async {
+    final d = await ask(context, 'New group', [
+      const Field('name', 'Group name'),
+      const Field('method', 'Default split', value: 'equal', choices: methods),
+    ]);
+    if (d != null) await db.call('/groups', d);
+  }
+
+  Future<void> join() async {
+    final d = await ask(context, 'Join group', [
+      const Field('code', 'Single-use code', secret: true),
+    ]);
+    if (d != null) await db.call('/groups/join', d);
+  }
+
+  Future<void> openGroup(RowData g, [int offset = 0]) async {
+    final path = '/groups/${g["id"]}';
+    final info = await db.call(offset == 0 ? path : '$path?offset=$offset');
+    final members = rows(info['members']);
+    final archived = g['archived'] == true, owner = g['owner'] == db.me;
+    String label(String id) =>
+        id == db.me ? 'You' : members.firstWhere((m) => m['uid'] == id)['name'];
+    if (!mounted) return;
+    final action = await showModalBottomSheet<Future<void> Function()>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (sheet) {
+        void choose(Future<void> Function() task) => Navigator.pop(sheet, task);
+        return FractionallySizedBox(
+          heightFactor: .9,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 40),
+            children: [
+              heading(g['name']),
+              Wrap(
+                spacing: 8,
+                children: [
+                  if (!archived)
+                    FilledButton(
+                      onPressed: () =>
+                          choose(() => entry(group: g, members: members)),
+                      child: const Text('Add bill'),
+                    ),
+                  if (!archived && owner)
+                    OutlinedButton(
+                      onPressed: () => choose(() => invite(path)),
+                      child: Text(db.online ? 'Invite' : 'Add person'),
+                    ),
+                  if (db.online && owner)
+                    TextButton(
+                      onPressed: () => choose(() async {
+                        await db.call('$path/archive', {'archived': !archived});
+                      }),
+                      child: Text(archived ? 'Reopen' : 'Archive'),
+                    ),
+                  TextButton(
+                    onPressed: () => choose(
+                      () => shareBytes(
+                        context,
+                        utf8.encode(
+                          csv([
+                            ['Member', 'ID', 'Balance', 'Currency'],
+                            for (final m in members)
+                              [m['name'], m['uid'], decimal(m['net'], c), c],
+                          ]),
+                        ),
+                        'SpendMeld-balances.csv',
+                        'text/csv',
+                      ),
+                    ),
+                    child: const Text('Share CSV'),
+                  ),
+                ],
+              ),
+              for (final m in members)
+                ListTile(
+                  title: Text(
+                    '${label(m["uid"])} · ${m["uid"].substring(0, 6)}',
+                  ),
+                  trailing: Text(cash(m['net'])),
+                ),
+              heading('Suggested payments'),
+              if (rows(info['transfers']).isEmpty)
+                const Text('No payments due.'),
+              for (final t in rows(info['transfers']))
+                tile(
+                  Icons.payments_outlined,
+                  '${label(t["from"])} → ${label(t["to"])}',
+                  cash(t['amount']),
+                  db.online && t['from'] != db.me
+                      ? null
+                      : () => choose(() async {
+                          final d = await ask(
+                            context,
+                            'Record repayment',
+                            [
+                              Field(
+                                'amount',
+                                'Paid ($c)',
+                                numeric: true,
+                                value: decimal(t['amount'], c),
+                              ),
+                            ],
+                            hint: db.online
+                                ? 'Record only after paying externally. The recipient must confirm.'
+                                : 'This updates the balance immediately.',
+                          );
+                          if (d != null) {
+                            await db.call('$path/pay', {
+                              'requestId': uid(),
+                              'to': t['to'],
+                              'amount': minor(d['amount']!, c),
+                              if (!db.online) 'from': t['from'],
+                            });
+                          }
+                        }),
+                ),
+              heading('Activity'),
+              for (final e in rows(info['entries']))
+                ExpansionTile(
+                  title: Text(e['title']),
+                  subtitle: Text(
+                    '${e["day"]} · ${cash(e["amount"])} · ${e["state"]}',
+                  ),
+                  children: [
+                    for (final p in rows(
+                      e['contributions'] ??
+                          [
+                            {'uid': e['payer'], 'amount': e['amount']},
+                          ],
+                    ))
+                      Text('${label(p['uid'])} paid ${cash(p['amount'])}'),
+                    for (final p in rows(e['parts'] ?? []))
+                      Text('${label(p['uid'])} · ${cash(p['amount'])}'),
+                    if (!archived &&
+                        e['state'] == 'posted' &&
+                        e['kind'] != 'settlement' &&
+                        (!db.online || e['payer'] == db.me))
+                      TextButton(
+                        onPressed: () => choose(
+                          () => remove(
+                            '/entries/${e["id"]}',
+                            'Void this shared bill?',
+                          ),
+                        ),
+                        child: const Text('Void bill'),
+                      ),
+                    if (e['state'] == 'pending' &&
+                        (e['payer'] == db.me || e['parts'][0]['uid'] == db.me))
+                      for (final accept in [
+                        false,
+                        if (e['payer'] != db.me) true,
+                      ])
+                        TextButton(
+                          onPressed: () => choose(() async {
+                            if (await ask(
+                                  context,
+                                  accept
+                                      ? 'Money received?'
+                                      : 'Cancel this payment?',
+                                  [],
+                                  submit: 'Confirm',
+                                ) !=
+                                null) {
+                              await db.call('$path/decision', {
+                                'entry': e['id'],
+                                'accept': accept,
+                              });
+                            }
+                          }),
+                          child: Text(
+                            accept
+                                ? 'Confirm receipt'
+                                : e['payer'] == db.me
+                                ? 'Cancel'
+                                : 'Reject',
+                          ),
+                        ),
+                  ],
+                ),
+              if (info['more'] == true)
+                TextButton(
+                  onPressed: () => choose(() => openGroup(g, offset + 50)),
+                  child: const Text('Older activity'),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+    if (mounted && action != null) await action();
+  }
+
+  Future<void> invite(String path) async {
+    if (!db.online) {
+      final d = await ask(context, 'Add participant', [
+        const Field('name', 'Name', max: 40),
+      ]);
+      if (d != null) await db.call('$path/member', d);
+      return;
+    }
+    final d = await ask(context, 'Invite member', [
+      const Field(
+        'mode',
+        'Method',
+        choices: ['Email', 'Phone', 'Generate code', 'Revoke code'],
+        value: 'Email',
+      ),
+      const Field('to', 'Email or phone', optional: true, max: 254),
+    ], hint: 'New members can see the entire group history.');
+    if (d == null) return;
+    switch (d['mode']) {
+      case 'Generate code':
+        final result = await db.call('$path/invite', {});
+        if (!mounted) return;
+        await showDialog<void>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Single-use code · 24 hours'),
+            content: SelectableText(result['code']),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Close'),
+              ),
+            ],
+          ),
+        );
+      case 'Revoke code':
+        await db.call('$path/invite', {}, 'DELETE');
+      default:
+        await db.call('$path/ask', {d['mode']!.toLowerCase(): d['to']});
+        if (mounted) {
+          message(
+            context,
+            'An invitation will appear if this member is registered.',
+          );
+        }
+    }
+  }
+}

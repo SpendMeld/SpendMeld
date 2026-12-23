@@ -1,0 +1,17 @@
+# SpendMeld documentation
+
+| Goal | Guide |
+| --- | --- |
+| Run on localhost, deploy or upgrade | [Setup and environments](SpendMeld-Setup.md) |
+| Compare features and storage modes | [Features](FEATURES.md) |
+| Develop and debug Android and iOS | [Flutter guide](MOBILE.md) |
+| Publish Android builds | [Google Play](PLAY_STORE.md) |
+| Prepare iOS builds | [iOS and TestFlight](IOS.md) |
+| Connect a client | [API contracts](API.md) |
+| Schedule, encrypt and restore data | [Backups](BACKUPS.md) |
+| Review security and privacy | [Security](SECURITY.md) |
+| Submit fixes | [Contributing](CONTRIBUTING.md) |
+| Run quality gates | [Verification](VERIFICATION.md) |
+| Review the distribution terms | [Licensing](LICENSING.md) |
+
+[Return to the project](../README.md)

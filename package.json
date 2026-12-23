@@ -1,11 +1,10 @@
 {
-  "name": "outlay",
+  "name": "spendmeld",
   "private": true,
-  "version": "0.4.0",
-  "license": "MIT",
+  "version": "0.5.0",
+  "license": "GPL-3.0-only",
   "workspaces": [
-    "apps/*",
-    "application"
+    "apps/*"
   ],
   "engines": {
     "node": "^22.14 || ^24 || ^26"
@@ -20,19 +19,17 @@
     "migrate": "npm run migrate -w @outlay/api",
     "dev:api": "npm run dev -w @outlay/api",
     "dev:web": "npm run dev -w @outlay/web",
-    "mobile:sync": "npm run sync -w @outlay/application",
     "browser": "node scripts/browser.mjs",
     "device:test": "node scripts/device.mjs",
     "schema": "node scripts/schema.mjs",
-    "connected:test": "node scripts/connected.mjs",
     "dev:otp": "NODE_ENV=development SMS_PROVIDER=local npm run dev:api",
-    "dev:local": "node scripts/local.mjs",
-    "dev:mobile": "node scripts/local.mjs --mobile",
+    "dev:local": "docker compose up --build",
     "phone:test": "node scripts/phone.mjs",
-    "workspaces:test": "node scripts/workspaces.mjs",
     "backup": "node --import tsx apps/api/src/backup-worker.ts",
     "backup:test": "node --import tsx --test apps/api/test/backups.test.mjs",
-    "backup:browser": "node scripts/backup-browser.mjs"
+    "backup:browser": "node scripts/backup-browser.mjs",
+    "mobile:test": "cd application && flutter test",
+    "mobile:analyze": "cd application && flutter analyze"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
@@ -46,8 +43,5 @@
     "pngjs": "^7.0.0",
     "tsx": "^4.23.16",
     "typescript": "^6.0.3"
-  },
-  "overrides": {
-    "plist": "^5.0.1"
   }
 }

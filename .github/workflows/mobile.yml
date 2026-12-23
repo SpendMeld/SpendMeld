@@ -1,32 +1,51 @@
-name: Native builds
+name: Flutter
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
   pull_request:
-    paths: ['application/**', 'apps/web/**', 'apps/api/src/contracts.ts', 'apps/api/src/money.ts', 'package*.json', '.github/workflows/mobile.yml']
+    paths: ['application/**', 'apps/api/**', 'compose.yaml', '.github/workflows/mobile.yml']
 permissions:
   contents: read
 jobs:
   native:
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 35
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: application
+    env:
+      FLUTTER_SUPPRESS_ANALYTICS: "true"
+      DART_SUPPRESS_ANALYTICS: "true"
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: 26
-      - run: npm ci --ignore-scripts
-      - run: npm run mobile:sync
+      - name: Install Flutter 3.50.4
+        run: |
+          git clone --depth 1 --branch 3.50.4 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          test "$(git -C "$RUNNER_TEMP/flutter" rev-parse HEAD)" = fd84ba6db81a704a5cc59ea539c3ecc244c930b3
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
       - if: runner.os == 'Linux'
-        working-directory: application/android
+        run: |
+          dart format --output=none --set-exit-if-changed lib test
+          flutter analyze --no-pub
+          flutter test --no-pub
+          docker compose -f ../compose.yaml up --build -d --wait
+          flutter test --no-pub --dart-define=LIVE_TEST=true test/connected_test.dart
+      - if: always() && runner.os == 'Linux'
+        run: docker compose -f ../compose.yaml down -v
+      - if: runner.os == 'Linux'
         run: |
           export JAVA_HOME="$JAVA_HOME_21_X64"
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37"
-          ./gradlew --no-daemon :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
+          flutter config --jdk-dir="$JAVA_HOME"
+          flutter build apk --debug --no-pub
+          cd android
+          ./gradlew --no-daemon :app:lintDebug
       - if: runner.os == 'macOS'
-        working-directory: application/ios/App
-        run: xcodebuild -project App.xcodeproj -scheme App -destination 'generic/platform=iOS Simulator' -configuration Debug CODE_SIGNING_ALLOWED=NO build
+        run: flutter build ios --simulator --debug --no-codesign --no-pub

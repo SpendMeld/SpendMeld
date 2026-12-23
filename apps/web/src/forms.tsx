@@ -1,7 +1,7 @@
 import { PhoneForm, type PhoneMode } from "./phone";
 import { factor } from "./finance";
 import { Google, SwitchServer, WebStorage } from "./connection";
-import { mobile, server, unit } from "./finance";
+import { mobile, unit } from "./finance";
 import { offline, calculate, type Wallet } from "./finance";
 import { type Personal, useRead } from "./core";
 import { PrivacyLink } from "./privacy";
@@ -38,7 +38,6 @@ export function Login({ done }: { done: (u: User) => void }) {
               : "Sign in to your SpendMeld account."}
           </p>
           {!mobile && options?.workspace && <WebStorage workspace={options.workspace} />}
-          {mobile && <small>Connected workspace · {server}</small>}
           {error && (
             <p className="error" role="alert">
               {error}

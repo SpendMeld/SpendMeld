@@ -1,0 +1,338 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:crypto/crypto.dart';
+import 'package:file_selector/file_selector.dart';
+import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../data/api.dart';
+import '../data/vault.dart';
+import '../data/ledger.dart';
+import '../data/money.dart';
+import '../widgets/forms.dart';
+
+const pass = Field('password', 'Passphrase', secret: true, max: 128);
+Future<RowData?> verifyPhone(
+  BuildContext context,
+  Api api, {
+  bool link = false,
+  bool local = false,
+}) async {
+  final p = await ask(
+    context,
+    link ? 'Link phone' : 'Continue with phone',
+    [
+      Field(
+        'phone',
+        'International number',
+        value: local ? '+12025550123' : '+91',
+      ),
+    ],
+    submit: 'Send code',
+    hint: local
+        ? 'Use a fictional +120255501xx number. Open localhost:8025 on the computer.'
+        : 'By continuing you request one verification SMS via Twilio. Carrier charges may apply.',
+  );
+  if (p == null) return null;
+  final path = link ? '/account/phone' : '/phone';
+  final ticket = await api.call('$path/start', data: p);
+  if (!context.mounted) return null;
+  final answer = await ask(
+    context,
+    'Verify number',
+    [
+      const Field('code', '6-digit code', max: 6, numeric: true),
+      if (!link)
+        const Field('name', 'Name for new account', optional: true, max: 40),
+    ],
+    submit: 'Verify',
+    hint: local
+        ? 'Read the test code at http://localhost:8025'
+        : 'Enter the code you received.',
+  );
+  if (answer == null) return null;
+  if (answer['name'] == '') answer.remove('name');
+  return await api.call(
+    '$path/verify',
+    data: {...answer, 'challenge': ticket['challenge']},
+  );
+}
+
+class Welcome extends StatefulWidget {
+  final ValueChanged<Ledger> enter;
+  const Welcome({required this.enter, super.key});
+  @override
+  State<Welcome> createState() => _WelcomeState();
+}
+
+class _WelcomeState extends State<Welcome> {
+  bool online = false, busy = false;
+  Api? server;
+  RowData? options;
+  final url = TextEditingController(
+    text: const String.fromEnvironment('API_URL', defaultValue: '').isNotEmpty
+        ? const String.fromEnvironment('API_URL')
+        : kDebugMode
+        ? (Platform.isAndroid
+              ? 'http://10.0.2.2:8080'
+              : 'http://localhost:8080')
+        : '',
+  );
+  @override
+  void dispose() {
+    url.dispose();
+    server?.close();
+    super.dispose();
+  }
+
+  Future<void> run(Future<void> Function() fn) async {
+    if (busy) return;
+    setState(() => busy = true);
+    try {
+      await fn();
+    } catch (e) {
+      if (mounted) message(context, problem(e));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> local(bool restore) async {
+    final file = await privateFile('ledger.bin');
+    final exists = await file.exists();
+    String? imported;
+    if (restore) {
+      if (exists) {
+        throw const FormatException(
+          'A vault exists here. Restore on an empty installation.',
+        );
+      }
+      final source = await openFile();
+      if (source == null) return;
+      if (await source.length() > 52 * 1024 * 1024) {
+        throw const FormatException('File too large.');
+      }
+      imported = await source.readAsString();
+    }
+    final create = !exists && !restore;
+    if (!mounted) return;
+    final d = await ask(
+      context,
+      create
+          ? 'Create vault'
+          : restore
+          ? 'Restore backup'
+          : 'Unlock vault',
+      [
+        if (create) const Field('name', 'Your name', max: 40),
+        pass,
+        if (create)
+          const Field('repeat', 'Repeat passphrase', secret: true, max: 128),
+      ],
+      submit: create ? 'Create' : 'Unlock',
+      hint: create
+          ? 'Use 12–128 characters. There is no password reset.'
+          : 'Enter the original vault passphrase.',
+    );
+    if (d == null) return;
+    if (create && d['password'] != d['repeat']) {
+      throw const FormatException('Passphrases do not match.');
+    }
+    final v = await Vault.open(
+      file,
+      d['password']!,
+      initial: create ? newVault(d['name']!) : null,
+      restore: imported,
+    );
+    if (restore) await v.save(v.state);
+    if (mounted) widget.enter(Ledger.offline(v));
+  }
+
+  Future<void> login(String kind) async {
+    final api = server!;
+    RowData? user;
+    if (kind == 'phone') {
+      user = await verifyPhone(
+        context,
+        api,
+        local: options!['phone'] == 'local',
+      );
+    } else if (kind == 'google') {
+      final verifier = randomBytes(32)
+          .map((v) => v.toRadixString(16).padLeft(2, '0'))
+          .join();
+      final challenge = sha256.convert(utf8.encode(verifier));
+      if (!await launchUrl(
+        api.origin.resolve('/api/google/start?device=$challenge'),
+        mode: LaunchMode.externalApplication,
+      )) {
+        throw const FormatException('Cannot open browser.');
+      }
+      if (!mounted) return;
+      final d = await ask(
+        context,
+        'Finish Google login',
+        [const Field('code', 'One-time browser code', max: 43, secret: true)],
+        hint: 'Paste the code from your browser within two minutes.',
+        submit: 'Sign in',
+      );
+      if (d != null) {
+        user = await api.call(
+          '/google/mobile',
+          data: {...d, 'verifier': verifier},
+        );
+      }
+    } else {
+      final register = kind == 'register';
+      final d = await ask(context, register ? 'Create account' : 'Sign in', [
+        if (register) const Field('name', 'Name', max: 40),
+        const Field('email', 'Email', max: 254),
+        const Field('password', 'Password', secret: true, max: 128),
+      ], submit: register ? 'Create' : 'Sign in');
+      if (d != null) user = await api.call('/$kind', data: d);
+    }
+    if (mounted && user != null) {
+      server = null;
+      widget.enter(Ledger.connected(api, user));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: Image.asset('assets/mark.png', width: 46),
+                    ),
+                    const SizedBox(width: 12),
+                    const Text(
+                      'SpendMeld',
+                      style: TextStyle(
+                        fontSize: 27,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: -1,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 38),
+                Text(
+                  online ? 'Your shared workspace' : 'Your private ledger',
+                  style: Theme.of(context).textTheme.headlineMedium
+                      ?.copyWith(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  online
+                      ? 'Sign in to a trusted server to split bills with other members.'
+                      : 'Track spending and shared bills on this device, even without internet.',
+                ),
+                const SizedBox(height: 22),
+                Card(
+                  child: SwitchListTile(
+                    title: const Text('Use remote database'),
+                    subtitle: Text(
+                      online ? 'Internet required' : 'Encrypted device storage',
+                    ),
+                    value: online,
+                    onChanged: busy
+                        ? null
+                        : (v) => setState(() {
+                            online = v;
+                            options = null;
+                            server?.close();
+                            server = null;
+                          }),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                if (busy)
+                  const LinearProgressIndicator()
+                else if (!online) ...[
+                  FilledButton(
+                    onPressed: () => run(() => local(false)),
+                    child: const Text('Continue offline'),
+                  ),
+                  TextButton(
+                    onPressed: () => run(() => local(true)),
+                    child: const Text('Restore encrypted backup'),
+                  ),
+                ] else if (options == null) ...[
+                  TextField(
+                    controller: url,
+                    keyboardType: TextInputType.url,
+                    autocorrect: false,
+                    decoration: const InputDecoration(
+                      labelText: 'SpendMeld server',
+                      hintText: 'https://money.example.com',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton(
+                    onPressed: () => run(() async {
+                      server?.close();
+                      server = Api(url.text);
+                      final data = await server!.call('/options');
+                      if (data is! RowData || data['workspace'] == null) {
+                        throw const FormatException('Check server URL.');
+                      }
+                      options = data;
+                    }),
+                    child: const Text('Connect'),
+                  ),
+                ] else ...[
+                  Text(server!.origin.origin, textAlign: TextAlign.center),
+                  if (options!['google'] == true)
+                    FilledButton(
+                      onPressed: () => run(() => login('google')),
+                      child: const Text('Continue with Google'),
+                    ),
+                  if (options!['phone'] != 'off')
+                    FilledButton(
+                      onPressed: () => run(() => login('phone')),
+                      child: const Text('Continue with phone'),
+                    ),
+                  if (options!['passwords'] == true)
+                    OutlinedButton(
+                      onPressed: () => run(() => login('login')),
+                      child: const Text('Sign in with email'),
+                    ),
+                  if (options!['registration'] == true)
+                    TextButton(
+                      onPressed: () => run(() => login('register')),
+                      child: const Text('Create account'),
+                    ),
+                  if (options!['google'] != true &&
+                      options!['phone'] == 'off' &&
+                      options!['passwords'] != true)
+                    const Text('The server has no login provider configured.'),
+                  TextButton(
+                    onPressed: () => setState(() => options = null),
+                    child: const Text('Change server'),
+                  ),
+                ],
+                const SizedBox(height: 16),
+                const Text(
+                  'Switching workspaces never moves or merges your data.',
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}

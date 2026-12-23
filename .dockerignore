@@ -18,5 +18,3 @@
 !apps/web/src/**
 !deploy/
 !deploy/Caddyfile
-!application/
-!application/package.json

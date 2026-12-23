@@ -2,11 +2,8 @@
   "files": {
     "includes": [
       "apps/**",
-      "scripts/local.mjs",
       "scripts/backup-browser.mjs",
-      "scripts/connected.mjs",
       "scripts/phone.mjs",
-      "scripts/workspaces.mjs",
       "!!**/dist",
       "!!**/dist-mobile",
       "!!**/node_modules"

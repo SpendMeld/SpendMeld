@@ -21,13 +21,9 @@ coverage/
 keystore.properties
 **/symlinks/
 dist-mobile/
-!.env.remote.example
+!.env.prod.example
 *TestUser*.sql
 *.outlay
-# Generated localhost HTTPS material, debug variant only
-application/android/app/src/debug/AndroidManifest.xml
-application/android/app/src/debug/res/raw/outlay_dev_ca.crt
-application/android/app/src/debug/res/xml/outlay_dev_network.xml
 # Encrypted exports, checksums, partial writes and recovery identities
 /backups/
 *.age
@@ -36,3 +32,6 @@ application/android/app/src/debug/res/xml/outlay_dev_network.xml
 *.age.sha256.partial
 *.agekey
 *.key
+
+/deploy/ca/*
+!/deploy/ca/.gitkeep

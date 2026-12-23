@@ -3,7 +3,6 @@ WORKDIR /app
 COPY package*.json ./
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
-COPY application/package.json application/
 RUN npm ci --ignore-scripts --no-audit
 COPY apps/api/src/money.ts apps/api/src/contracts.ts apps/api/src/
 COPY apps/web/ apps/web/

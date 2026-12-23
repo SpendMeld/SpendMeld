@@ -4,8 +4,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 umask 077
 set -C
-if [[ -e .env.remote ]]; then
-  echo 'An .env.remote already exists. Edit it in your private editor.' >&2
+if [[ -e .env.prod ]]; then
+  echo 'An .env.prod already exists. Edit it in your private editor.' >&2
   exit 1
 fi
 read -r -p 'Public SpendMeld HTTPS origin (no path) > ' origin
@@ -55,5 +55,5 @@ TWILIO_API_KEY_SID=
 TWILIO_API_KEY_SECRET=
 WEB_PORT=8080
 EOF
-} >.env.remote
-echo 'Saved .env.remote with private permissions. Configure Google OAuth or Twilio Verify before starting this stack.'
+} >.env.prod
+echo 'Saved .env.prod with private permissions. Configure Google OAuth or Twilio Verify before starting this stack.'
