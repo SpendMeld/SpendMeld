@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 1000 1000" role="img" aria-label="SpendMeld">
+<rect width="1000" height="1000" rx="255" fill="#5145CC"/>
+<path d="M500 200H800L728 280L792 356H500C426 356 393 424 474 445L520 457L419 528L350 510C151 458 275 200 500 200Z" fill="#FFFFFF"/>
+<path d="M500 200H800L728 280L792 356H500C426 356 393 424 474 445L520 457L419 528L350 510C151 458 275 200 500 200Z" transform="rotate(180 500 500)" fill="#7AF3CF"/>
+</svg>

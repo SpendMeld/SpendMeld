@@ -1,3 +1,4 @@
+import { indigo, mint, ribbon } from "./brand";
 import { scale, currency, totals, rollup, categoryRows, monthTitle, type Statement } from "./finance";
 import { saveFile } from "./native";
 export type Report = {
@@ -111,17 +112,15 @@ export function logo() {
   canvas.width = canvas.height = 160;
   const c = canvas.getContext("2d");
   if (!c) throw Error("Canvas unavailable");
-  c.scale(4, 4);
-  c.fillStyle = "#5145cc";
-  c.fillRect(0, 0, 40, 40);
-  for (const [color, path] of [
-    ["#7af3cf", "M8 23L20 30L32 23V28L20 35L8 28Z"],
-    ["white", "M20 6L34 14L20 22L6 14Z"],
-    ["#c1bfff", "M8 17L20 24L32 17V21L20 28L8 21Z"],
-  ]) {
-    c.fillStyle = color;
-    c.fill(new Path2D(path));
-  }
+  c.scale(canvas.width / 1000, canvas.height / 1000);
+  c.fillStyle = indigo;
+  c.fillRect(0, 0, 1000, 1000);
+  const receipt = new Path2D(ribbon);
+  c.fillStyle = "white";
+  c.fill(receipt);
+  c.transform(-1, 0, 0, -1, 1000, 1000);
+  c.fillStyle = mint;
+  c.fill(receipt);
   return Uint8Array.from(atob(canvas.toDataURL().split(",")[1]), (c) => c.charCodeAt(0));
 }
 export async function download(input: Omit<Report, "currency">, ext: "xlsx" | "pdf" | "csv") {
