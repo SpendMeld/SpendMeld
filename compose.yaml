@@ -1,0 +1,130 @@
+name: outlay
+x-app: &app
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: ["/tmp:rw,noexec,nosuid,size=32m,mode=1777"]
+  pids_limit: 128
+  init: true
+x-api: &api
+  context: .
+  dockerfile: apps/api/Dockerfile
+services:
+  db:
+    image: postgres:19-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: outlay
+      POSTGRES_USER: outlay_owner
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run sh scripts/setup.sh}
+      OUTLAY_PASSWORD: ${OUTLAY_PASSWORD:?Run sh scripts/setup.sh}
+    volumes:
+      - dbdata:/var/lib/postgresql
+      - ./deploy/init.sql:/docker-entrypoint-initdb.d/01-roles.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "outlay_owner", "-d", "outlay"]
+      interval: 4s
+      timeout: 3s
+      retries: 20
+    networks: [data]
+  migrate:
+    <<: *app
+    build: *api
+    command: ["node","dist/migrate.js"]
+    environment:
+      PGHOST: db
+      PGDATABASE: outlay
+      PGUSER: outlay_owner
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Run sh scripts/setup.sh}
+      GRANT_RUNTIME: "yes"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [data]
+  api:
+    <<: *app
+    build: *api
+    restart: unless-stopped
+    mem_limit: 768m
+    environment:
+      PGHOST: db
+      PGDATABASE: outlay
+      PGUSER: outlay_app
+      PGPASSWORD: ${OUTLAY_PASSWORD:?Run sh scripts/setup.sh}
+      APP_ORIGIN: ${APP_ORIGIN:?Set APP_ORIGIN in .env}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      PASSWORD_LOGIN: ${PASSWORD_LOGIN:-}
+      PASSWORD_REGISTRATION: ${PASSWORD_REGISTRATION:-}
+      WORKSPACE_MODE: ${WORKSPACE_MODE:-local}
+      ALTERNATE_WORKSPACE_URL: ${ALTERNATE_WORKSPACE_URL:-}
+      SMS_PROVIDER: ${SMS_PROVIDER:-off}
+      SMS_PREFIXES: ${SMS_PREFIXES:-+91}
+      TWILIO_VERIFY_SERVICE_SID: ${TWILIO_VERIFY_SERVICE_SID:-}
+      TWILIO_API_KEY_SID: ${TWILIO_API_KEY_SID:-}
+      TWILIO_API_KEY_SECRET: ${TWILIO_API_KEY_SECRET:-}
+      BACKUP_ADMIN_ID: ${BACKUP_ADMIN_ID:-}
+      TRUST_PROXY: "1"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/ready').then(r=>process.exit(r.ok?0:1))"]
+      interval: 8s
+      timeout: 4s
+      retries: 8
+    networks: [edge,data]
+  backup:
+    <<: *app
+    profiles: [backups]
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: backup
+    restart: unless-stopped
+    stop_grace_period: 45s
+    mem_limit: 512m
+    environment:
+      BACKUP_RECIPIENT: ${BACKUP_RECIPIENT:-}
+      BACKUP_KEEP: ${BACKUP_KEEP:-14}
+      PGHOST: db
+      PGDATABASE: outlay
+      PGUSER: outlay_app
+      PGPASSWORD: ${OUTLAY_PASSWORD:?Run sh scripts/setup.sh}
+    volumes: ["backup_data:/backups"]
+    healthcheck:
+      test: ["CMD", "node", "dist/backup-worker.js", "health"]
+      start_period: 10s
+      interval: 30s
+      timeout: 12s
+      retries: 3
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks: [data]
+  web:
+    <<: *app
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        VITE_PRIVACY_CONTACT: ${VITE_PRIVACY_CONTACT:-}
+        VITE_PRIVACY_DETAILS: ${VITE_PRIVACY_DETAILS:-}
+    restart: unless-stopped
+    ports: ["127.0.0.1:${WEB_PORT:-8080}:8080"]
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 4s
+      retries: 6
+    networks: [edge]
+volumes:
+  dbdata:
+  backup_data:
+networks:
+  data:
+    internal: true
+  edge: {}

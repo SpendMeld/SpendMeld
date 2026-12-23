@@ -1,0 +1,53 @@
+{
+  "name": "outlay",
+  "private": true,
+  "version": "0.4.0",
+  "license": "MIT",
+  "workspaces": [
+    "apps/*",
+    "application"
+  ],
+  "engines": {
+    "node": "^22.14 || ^24 || ^26"
+  },
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "biome lint apps scripts",
+    "format": "biome format --write apps scripts",
+    "test": "npm test -w @outlay/api",
+    "integration": "npm run integration -w @outlay/api",
+    "migrate": "npm run migrate -w @outlay/api",
+    "dev:api": "npm run dev -w @outlay/api",
+    "dev:web": "npm run dev -w @outlay/web",
+    "mobile:sync": "npm run sync -w @outlay/application",
+    "browser": "node scripts/browser.mjs",
+    "device:test": "node scripts/device.mjs",
+    "schema": "node scripts/schema.mjs",
+    "connected:test": "node scripts/connected.mjs",
+    "dev:otp": "NODE_ENV=development SMS_PROVIDER=local npm run dev:api",
+    "dev:local": "node scripts/local.mjs",
+    "dev:mobile": "node scripts/local.mjs --mobile",
+    "phone:test": "node scripts/phone.mjs",
+    "workspaces:test": "node scripts/workspaces.mjs",
+    "backup": "node --import tsx apps/api/src/backup-worker.ts",
+    "backup:test": "node --import tsx --test apps/api/test/backups.test.mjs",
+    "backup:browser": "node scripts/backup-browser.mjs"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
+    "@types/qrcode": "^1.5.6",
+    "axe-core": "^4.14.1",
+    "jsqr": "^1.4.0",
+    "playwright-core": "^1.66.1",
+    "pngjs": "^7.0.0",
+    "tsx": "^4.23.16",
+    "typescript": "^6.0.3"
+  },
+  "overrides": {
+    "plist": "^5.0.1"
+  }
+}

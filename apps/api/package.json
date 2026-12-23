@@ -1,0 +1,24 @@
+{
+  "name": "@outlay/api",
+  "private": true,
+  "version": "0.4.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node --import tsx --watch src/server.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test test/money.test.ts test/timing.test.ts",
+    "integration": "node --import tsx --test --test-concurrency=1 test/integration.test.ts test/google.test.mjs test/phone.test.mjs test/backup-api.test.mjs",
+    "migrate": "node --import tsx src/migrate.ts",
+    "start": "node dist/server.js"
+  },
+  "dependencies": {
+    "cookie": "^1.1.1",
+    "croner": "11.2.0",
+    "express": "^5.3.0",
+    "google-auth-library": "^11.4.1",
+    "helmet": "^9.0.0",
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
+  }
+}

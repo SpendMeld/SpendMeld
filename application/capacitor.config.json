@@ -1,0 +1,9 @@
+{
+  "appId":"dev.outlay.app",
+  "loggingBehavior":"none",
+  "appName":"SpendMeld",
+  "webDir":"../apps/web/dist-mobile",
+  "server":{"androidScheme":"https","cleartext":false},
+  "android":{"allowMixedContent":false,"webContentsDebuggingEnabled":false},
+  "ios":{"contentInset":"automatic"}
+}

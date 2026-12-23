@@ -1,0 +1,114 @@
+name: outlay
+x-app: &app
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: ["/tmp:rw,noexec,nosuid,size=32m,mode=1777"]
+  pids_limit: 128
+  init: true
+x-api: &api
+  context: .
+  dockerfile: apps/api/Dockerfile
+services:
+  migrate:
+    <<: *app
+    build: *api
+    command: ["node", "dist/migrate.js"]
+    environment:
+      PGHOST: ${PGHOST:?Set PGHOST}
+      PGPORT: ${PGPORT:-5432}
+      PGDATABASE: ${PGDATABASE:?Set PGDATABASE}
+      PGUSER: ${PGOWNER:?Set PGOWNER}
+      PGPASSWORD: ${PGOWNER_PASSWORD:?Set PGOWNER_PASSWORD}
+      OUTLAY_TLS: "yes"
+      OUTLAY_RUNTIME_ROLE: ${PGUSER:?Set PGUSER}
+      GRANT_RUNTIME: "yes"
+    networks: [edge]
+  api:
+    <<: *app
+    build: *api
+    restart: unless-stopped
+    mem_limit: 768m
+    environment:
+      PGHOST: ${PGHOST:?Set PGHOST}
+      PGPORT: ${PGPORT:-5432}
+      OUTLAY_TLS: "yes"
+      PGDATABASE: ${PGDATABASE:?Set PGDATABASE}
+      PGUSER: ${PGUSER:?Set PGUSER}
+      PGPASSWORD: ${PGPASSWORD:?Set PGPASSWORD}
+      APP_ORIGIN: ${APP_ORIGIN:?Set APP_ORIGIN in .env}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      PASSWORD_LOGIN: ${PASSWORD_LOGIN:-}
+      PASSWORD_REGISTRATION: ${PASSWORD_REGISTRATION:-}
+      WORKSPACE_MODE: remote
+      ALTERNATE_WORKSPACE_URL: ${ALTERNATE_WORKSPACE_URL:-}
+      SMS_PROVIDER: ${SMS_PROVIDER:-off}
+      SMS_PREFIXES: ${SMS_PREFIXES:-+91}
+      TWILIO_VERIFY_SERVICE_SID: ${TWILIO_VERIFY_SERVICE_SID:-}
+      TWILIO_API_KEY_SID: ${TWILIO_API_KEY_SID:-}
+      TWILIO_API_KEY_SECRET: ${TWILIO_API_KEY_SECRET:-}
+      BACKUP_ADMIN_ID: ${BACKUP_ADMIN_ID:-}
+      TRUST_PROXY: "1"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/ready').then(r=>process.exit(r.ok?0:1))"]
+      interval: 8s
+      timeout: 4s
+      retries: 8
+    networks: [edge]
+  backup:
+    <<: *app
+    profiles: [backups]
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: backup
+    restart: unless-stopped
+    stop_grace_period: 45s
+    mem_limit: 512m
+    environment:
+      BACKUP_RECIPIENT: ${BACKUP_RECIPIENT:-}
+      BACKUP_KEEP: ${BACKUP_KEEP:-14}
+      PGHOST: ${PGHOST:?Set PGHOST}
+      PGPORT: ${PGPORT:-5432}
+      OUTLAY_TLS: "yes"
+      PGDATABASE: ${PGDATABASE:?Set PGDATABASE}
+      PGUSER: ${PGUSER:?Set PGUSER}
+      PGPASSWORD: ${PGPASSWORD:?Set PGPASSWORD}
+    volumes: ["backup_data:/backups"]
+    healthcheck:
+      test: ["CMD", "node", "dist/backup-worker.js", "health"]
+      start_period: 10s
+      interval: 30s
+      timeout: 12s
+      retries: 3
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks: [edge]
+  web:
+    <<: *app
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        VITE_PRIVACY_CONTACT: ${VITE_PRIVACY_CONTACT:-}
+        VITE_PRIVACY_DETAILS: ${VITE_PRIVACY_DETAILS:-}
+    restart: unless-stopped
+    ports: ["127.0.0.1:${WEB_PORT:-8080}:8080"]
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 4s
+      retries: 6
+    networks: [edge]
+volumes:
+  backup_data:
+networks:
+  edge: {}
