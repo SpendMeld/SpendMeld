@@ -416,6 +416,7 @@ export function Locker({ user }: { user: User }) {
             <label>
               Storage
               <select
+                aria-label="Storage"
                 value={full ? "full" : "ending"}
                 onChange={(e) => chooseFull(e.target.value === "full")}
               >

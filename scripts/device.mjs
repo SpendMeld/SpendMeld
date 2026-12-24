@@ -177,7 +177,7 @@ try{
  await field('Last four digits').fill('4321')
  await button('Save card reference')
  await wait('Test Bank')
- await field('Storage').selectOption('full')
+ await page.getByRole('combobox',{name:'Storage',exact:true}).selectOption('full')
  await field('Issuer').fill('Example Bank')
  await field('Cardholder name').fill('Example Holder')
  await field('Card number').fill('4111111111111112')
@@ -243,6 +243,5 @@ try{
  console.log('Standalone ledger, restore, currency, split, report, QR, card and accessibility tests passed.')
 } catch(e){
  console.log({errors,network,violations:JSON.stringify(violations)})
- console.log((await page.locator('body').innerText()).slice(-800))
  throw e
 }finally{await browser.close()}
