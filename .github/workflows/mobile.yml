@@ -45,6 +45,23 @@ jobs:
           flutter build apk --debug --no-pub
           cd android
           ./gradlew --no-daemon :app:lintDebug
+      - name: Verify APK and AAB with a disposable CI identity
+        if: runner.os == 'Linux' && github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          export ANDROID_KEYSTORE_PASSWORD=$(openssl rand -hex 24)
+          export ANDROID_KEY_PASSWORD="$ANDROID_KEYSTORE_PASSWORD" ANDROID_KEY_ALIAS=ci
+          export TAG="v$(awk -F '[ +]' '/^version:/{print $2}' pubspec.yaml)" API_URL=''
+          key="$RUNNER_TEMP/fixture.p12"
+          trap 'rm -f "$key"' EXIT
+          keytool -genkeypair -keystore "$key" -alias ci -storetype PKCS12 -keyalg RSA -keysize 2048 \
+            -validity 2 -dname "CN=CI fixture" -storepass:env ANDROID_KEYSTORE_PASSWORD
+          STORE=$(base64 -w0 "$key") bash ../scripts/build-android.sh
+          cd ../out
+          sha256sum *.apk *.aab > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
       - if: runner.os == 'macOS'
         run: |
           pod --version

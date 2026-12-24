@@ -39,3 +39,5 @@ Describe your change, test commands, any migration and rollback notes, and which
 Start a short-lived feat/, fix/ or docs/ branch from updated main. Use conventional commits, keep the PR focused and resolve all required checks and reviews. Never rewrite shared history. Before cleanup compare the current head with the merged PR head and check for open PRs and later commits. Keep main, protected branches and active work. Repository administrators can enable **Settings → General → Pull Requests → Automatically delete head branches**.
 
 Use synthetic fixtures for screenshots. For QR changes run the standalone browser suite with SCREENSHOTS=1 and REPORT_DIR pointing at a private temporary directory. Inspect only the intended Collect images before adding them to documentation.
+
+The [cleanup workflow](../.github/workflows/cleanup.yml) checks the main push against the merged PR, skips forks, protected heads and open PR dependencies, and checks that the current branch tip still matches the PR. Only feat/, fix/, docs/ and dependabot/ prefixes qualify. If native auto-deletion runs first, the missing branch is skipped.
