@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f7f7f2" />
+    <meta
+      name="description"
+      content="SpendMeld is your open-source home for personal budgets, shared bills, and money that makes sense. Free to use, self-host, and available offline."
+    />
+    <title>SpendMeld — Feel good about your money</title>
+    <link rel="icon" type="image/svg+xml" href="./logo.svg" />
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="./script.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <a class="brand" href="#top" aria-label="SpendMeld home">
+        <img src="./logo.svg" width="36" height="36" alt="" />
+        <span>spendmeld<span class="brand-dot">.</span></span>
+      </a>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
+        <span></span><span></span><span class="sr-only">Toggle navigation</span>
+      </button>
+      <nav class="site-nav" id="site-nav" aria-label="Main navigation">
+        <a href="#why">Why SpendMeld</a>
+        <a href="#features">Features</a>
+        <a href="#pricing">Pricing</a>
+        <a class="nav-cta" href="https://github.com/SpendMeld/SpendMeld" target="_blank" rel="noreferrer">
+          Explore the project <span aria-hidden="true">↗</span>
+        </a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="hero section-wrap" id="top">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="eyebrow-dot"></span> YOUR MONEY, YOUR RULES</div>
+          <h1>Feel good<br />about your <span class="headline-accent">money.</span></h1>
+          <p class="hero-description">
+            A calmer way to track spending, plan a budget, and split the bill.
+            Open-source, private, and ready when you are.
+          </p>
+          <div class="hero-actions">
+            <a class="button button-dark" href="https://github.com/SpendMeld/SpendMeld#run-locally">
+              Get started free <span aria-hidden="true">↗</span>
+            </a>
+            <a class="text-link" href="#why">Take a look <span aria-hidden="true">↓</span></a>
+          </div>
+          <div class="hero-proof">
+            <div class="avatar-stack" aria-hidden="true"><span>S</span><span>₹</span><span>↗</span></div>
+            <p><strong>Open source.</strong> Yours to run, yours to trust.</p>
+          </div>
+        </div>
+
+        <div class="hero-art" aria-label="A preview of the SpendMeld money dashboard">
+          <div class="art-orbit orbit-one"></div>
+          <div class="art-orbit orbit-two"></div>
+          <div class="dashboard-window">
+            <div class="dashboard-topbar">
+              <div class="mini-brand"><img src="./logo.svg" alt="" /> SpendMeld</div>
+              <span class="dashboard-period">May 2025 <span aria-hidden="true">⌄</span></span>
+            </div>
+            <div class="dashboard-body">
+              <aside class="dashboard-sidebar" aria-hidden="true">
+                <span class="side-icon active">◫</span><span class="side-icon">↗</span>
+                <span class="side-icon">▦</span><span class="side-icon">◎</span>
+              </aside>
+              <div class="dashboard-main">
+                <div class="dash-greeting"><span>MONDAY, MAY 19</span><strong>Good morning, Maya <span>✳</span></strong></div>
+                <div class="balance-card">
+                  <div><span class="card-label">YOUR BALANCE</span><strong>₹48,290<span>.00</span></strong><small><b>↗ 12.8%</b> <span>from last month</span></small></div>
+                  <div class="balance-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                </div>
+                <div class="dash-lower">
+                  <div class="spend-card">
+                    <div class="mini-card-heading"><strong>Spending</strong><span>THIS MONTH</span></div>
+                    <div class="spend-amount">₹12,450</div>
+                    <div class="spend-chart" aria-hidden="true">
+                      <div class="chart-grid"></div>
+                      <svg viewBox="0 0 270 82" preserveAspectRatio="none">
+                        <path d="M0 65 C24 55 27 68 48 48 S82 62 100 38 S126 46 145 31 S170 42 188 22 S218 33 237 15 S256 17 270 5" />
+                        <path class="chart-fill" d="M0 65 C24 55 27 68 48 48 S82 62 100 38 S126 46 145 31 S170 42 188 22 S218 33 237 15 S256 17 270 5 V82 H0Z" />
+                      </svg>
+                    </div>
+                    <div class="chart-days"><span>01 MAY</span><span>08 MAY</span><span>15 MAY</span><span>19 MAY</span></div>
+                  </div>
+                  <div class="recent-card">
+                    <div class="mini-card-heading"><strong>Recent</strong><span>•••</span></div>
+                    <div class="transaction"><span class="transaction-icon coffee">☕</span><div><b>Morning coffee</b><small>Food &amp; drink</small></div><strong>−₹180</strong></div>
+                    <div class="transaction"><span class="transaction-icon home">⌂</span><div><b>Monthly rent</b><small>Home</small></div><strong>−₹14,000</strong></div>
+                    <div class="transaction"><span class="transaction-icon ride">↗</span><div><b>Metro card</b><small>Transport</small></div><strong>−₹450</strong></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="float-note note-split"><span class="note-icon">↗</span><span><b>All settled.</b><small>Nice and easy.</small></span><span class="note-check">✓</span></div>
+          <div class="float-note note-budget"><span class="budget-ring"><span>72%</span></span><span><b>Looking good</b><small>Budget on track</small></span></div>
+          <div class="art-caption"><span class="caption-line"></span> A little more clarity, every day.</div>
+        </div>
+        <a class="scroll-cue" href="#why"><span></span> SCROLL TO EXPLORE</a>
+      </section>
+
+      <section class="ticker" aria-label="SpendMeld values">
+        <div class="ticker-track" aria-hidden="true">
+          <span>YOUR MONEY, YOUR CALL</span><i>✳</i><span>BUILT FOR REAL LIFE</span><i>✳</i><span>PRIVATE BY DESIGN</span><i>✳</i><span>₹0 TO GET STARTED</span><i>✳</i>
+          <span>YOUR MONEY, YOUR CALL</span><i>✳</i><span>BUILT FOR REAL LIFE</span><i>✳</i><span>PRIVATE BY DESIGN</span><i>✳</i><span>₹0 TO GET STARTED</span><i>✳</i>
+        </div>
+      </section>
+
+      <section class="why section-wrap section-space" id="why">
+        <div class="section-intro reveal">
+          <div class="eyebrow"><span class="eyebrow-dot"></span> A BETTER KIND OF MONEY APP</div>
+          <h2>Money stuff,<br /><span class="muted-heading">minus the mess.</span></h2>
+        </div>
+        <div class="why-content reveal">
+          <p class="intro-large">Your money life is already full. Your money app shouldn’t make it harder.</p>
+          <p class="body-copy">SpendMeld brings your everyday spending, thoughtful budgets, and shared expenses into one refreshingly clear place. No noise. No judgment. Just a better sense of where things stand.</p>
+          <a class="underlined-link" href="#features">Meet your new money sidekick <span aria-hidden="true">↘</span></a>
+        </div>
+        <div class="principles">
+          <article class="principle reveal">
+            <span class="principle-number">01 / CLARITY</span><span class="principle-mark mark-circle" aria-hidden="true">◉</span>
+            <h3>See the whole picture.</h3><p>Know what came in, what went out, and what’s left for the things you love.</p>
+          </article>
+          <article class="principle reveal">
+            <span class="principle-number">02 / TOGETHER</span><span class="principle-mark mark-spark" aria-hidden="true">✳</span>
+            <h3>Make splitting simple.</h3><p>Shared dinners, trips, and everyday bills. Everyone stays on the same page.</p>
+          </article>
+          <article class="principle reveal">
+            <span class="principle-number">03 / YOURS</span><span class="principle-mark mark-lock" aria-hidden="true">⌑</span>
+            <h3>Keep it personal.</h3><p>Run it yourself or keep a private ledger on your device. Your data, your call.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="features section-wrap section-space" id="features">
+        <div class="features-heading reveal">
+          <div><div class="eyebrow"><span class="eyebrow-dot"></span> THE GOOD STUFF</div><h2>Little things that<br />add up to <span class="headline-accent">a lot.</span></h2></div>
+          <p>Thoughtful tools for the real, wonderfully messy business of money.</p>
+        </div>
+        <div class="feature-grid">
+          <article class="feature-card feature-budget reveal">
+            <div class="feature-copy"><span class="feature-kicker">01 — YOUR EVERYDAY</span><h3>Spending, in focus.</h3><p>Log expenses, keep an eye on budgets, and spot patterns without spreadsheets or guesswork.</p></div>
+            <div class="budget-visual" aria-label="Monthly budget of ₹20,000 with ₹14,400 spent">
+              <div class="visual-top"><span>Monthly budget</span><span class="visual-dots">•••</span></div>
+              <div class="visual-budget"><strong>₹14,400</strong><span>of ₹20,000</span></div>
+              <div class="budget-track"><span></span></div>
+              <div class="budget-footer"><span>YOU’RE DOING GREAT</span><b>72% used</b></div>
+              <div class="budget-bars" aria-hidden="true"><i style="--bar:48%"></i><i style="--bar:76%"></i><i style="--bar:55%"></i><i style="--bar:91%"></i><i style="--bar:68%"></i><i style="--bar:42%"></i><i style="--bar:62%"></i><i style="--bar:82%"></i><i style="--bar:59%"></i><i style="--bar:74%"></i><i style="--bar:50%"></i><i style="--bar:66%"></i></div>
+            </div>
+          </article>
+          <article class="feature-card feature-split reveal">
+            <div class="feature-copy"><span class="feature-kicker">02 — THE GROUP CHAT, BUT USEFUL</span><h3>Good times. Fair splits.</h3><p>Split bills your way, see who owes what, and settle up without the awkward math.</p></div>
+            <div class="split-visual">
+              <div class="split-label">LAST NIGHT · DINNER</div><div class="split-total">₹2,400 <span>shared by 3</span></div>
+              <div class="split-people"><span class="person-avatar person-one">M</span><span class="person-name">Maya</span><span class="person-amount">₹800</span></div>
+              <div class="split-people"><span class="person-avatar person-two">A</span><span class="person-name">Aarav</span><span class="person-amount">₹800</span></div>
+              <div class="split-people"><span class="person-avatar person-three">R</span><span class="person-name">Riya</span><span class="person-amount">₹800</span></div>
+              <div class="split-settled">✓ &nbsp; EVERYONE’S IN THE CLEAR</div>
+            </div>
+          </article>
+          <article class="feature-card feature-offline reveal">
+            <div class="feature-copy"><span class="feature-kicker">03 — EVEN WITHOUT WI-FI</span><h3>Your money goes offline.</h3><p>Take your private ledger with you. Start on your device, no login or connection required.</p></div>
+            <div class="offline-visual"><div class="phone-frame"><div class="phone-notch"></div><div class="phone-screen"><div class="phone-greeting">YOUR MONEY, AT A GLANCE</div><div class="phone-balance">₹32,840<small>AVAILABLE BALANCE</small></div><div class="phone-line"></div><div class="phone-row"><span class="phone-emoji">🥑</span><span>Groceries<small>Today · Food</small></span><b>−₹640</b></div><div class="phone-row"><span class="phone-emoji">🚇</span><span>Metro<small>Yesterday · Travel</small></span><b>−₹120</b></div></div></div><span class="offline-tag"><i></i> OFFLINE &amp; ALL YOURS</span></div>
+          </article>
+          <article class="feature-card feature-more reveal">
+            <span class="more-spark" aria-hidden="true">✳</span><div class="feature-copy"><span class="feature-kicker">AND A LITTLE EXTRA</span><h3>Made for your kind of money.</h3><p>From INR to 36 currencies. Budgets, insights, printable reports, and encrypted backups. SpendMeld grows with your routine.</p><a href="https://github.com/SpendMeld/SpendMeld/blob/main/Docs/FEATURES.md">See what else it can do <span aria-hidden="true">↗</span></a></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="privacy section-wrap">
+        <div class="privacy-stamp reveal" aria-hidden="true"><div class="stamp-rings"><img src="./logo.svg" alt="" /><span>PRIVATE BY DESIGN · YOURS TO RUN ·</span></div></div>
+        <div class="privacy-copy reveal"><div class="eyebrow"><span class="eyebrow-dot"></span> NOT OUR DATA. YOURS.</div><h2>A little more<br />peace of <span class="headline-accent">mind.</span></h2><p>SpendMeld is open-source software you can run on your own terms. Prefer offline? Your ledger can stay on your device. No ads. No selling your data. No mystery about how it works.</p><a class="button button-light" href="https://github.com/SpendMeld/SpendMeld">Take a look under the hood <span aria-hidden="true">↗</span></a></div>
+        <div class="privacy-annotations" aria-hidden="true"><span>01 — OPEN SOURCE</span><span>02 — YOUR SERVER, YOUR CALL</span><span>03 — OFFLINE BY CHOICE</span></div>
+      </section>
+
+      <section class="pricing section-wrap section-space" id="pricing">
+        <div class="pricing-heading reveal"><div class="eyebrow"><span class="eyebrow-dot"></span> NO SURPRISES HERE</div><h2>Good with money.<br /><span class="muted-heading">Free with SpendMeld.</span></h2><p>All the tools. None of the price tag.</p></div>
+        <div class="price-card reveal">
+          <div class="price-main"><span class="price-label">THE WHOLE TOOLKIT</span><div class="price-amount"><span>₹</span><strong data-count="0">0</strong><small>/ forever</small></div><p>Yep, all of SpendMeld. Yours to use, explore, and make your own.</p><a class="button button-dark price-button" href="https://github.com/SpendMeld/SpendMeld#run-locally">Get started on GitHub <span aria-hidden="true">↗</span></a><span class="price-footnote">No credit card. No trial period. No catch.</span></div>
+          <div class="price-includes"><span class="include-heading">EVERYTHING, INCLUDED</span><ul><li><span>✓</span> Personal expenses, budgets &amp; reports</li><li><span>✓</span> Shared bills &amp; flexible splits</li><li><span>✓</span> Web, Android &amp; iOS apps</li><li><span>✓</span> Offline mode &amp; 36 currencies</li><li><span>✓</span> Open-source, self-hostable software</li><li><span>✓</span> Community-built. No paid tier.</li></ul><div class="hosting-note"><span class="hosting-icon">⌂</span><p><strong>Host it your way.</strong><br />Run locally with Docker for ₹0 in software costs. A third-party server or hosting provider may charge separately.</p></div></div>
+        </div>
+        <p class="pricing-caption reveal"><span>✳</span> A good money habit shouldn’t come with a monthly bill.</p>
+      </section>
+
+      <section class="closing section-wrap">
+        <div class="closing-decoration" aria-hidden="true"><span>₹</span><span>↗</span><span>✳</span></div>
+        <div class="closing-content reveal"><div class="eyebrow"><span class="eyebrow-dot"></span> READY WHEN YOU ARE</div><h2>Let’s make money<br /><span>make more sense.</span></h2><p>Start with your own private ledger. Invite your people when you’re ready. There’s no wrong way to begin.</p><a class="button button-dark" href="https://github.com/SpendMeld/SpendMeld#run-locally">Your next good money move <span aria-hidden="true">↗</span></a><div class="closing-aside">Open source · Built for real life · ₹0 software cost</div></div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <a class="brand footer-brand" href="#top"><img src="./logo.svg" width="32" height="32" alt="" /><span>spendmeld<span class="brand-dot">.</span></span></a>
+      <span class="footer-copy">A little more clarity, every day. <span>© SpendMeld</span></span>
+      <div class="footer-links"><a href="https://github.com/SpendMeld/SpendMeld">GitHub <span aria-hidden="true">↗</span></a><a href="https://github.com/SpendMeld/SpendMeld/blob/main/Docs/FEATURES.md">Features</a><a href="#top">Back to top ↑</a></div>
+    </footer>
+  </body>
+</html>
