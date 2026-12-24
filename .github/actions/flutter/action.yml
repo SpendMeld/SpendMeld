@@ -1,0 +1,17 @@
+name: Flutter SDK
+description: Verify the SDK revision and resolve the locked app dependencies
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4
+      with:
+        path: ~/.pub-cache
+        key: pub-${{ runner.os }}-${{ runner.arch }}-3.50.4-${{ hashFiles('application/pubspec.lock') }}
+    - shell: bash
+      run: |
+        git clone --depth 1 --branch 3.50.4 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+        test "$(git -C "$RUNNER_TEMP/flutter" rev-parse HEAD)" = fd84ba6db81a704a5cc59ea539c3ecc244c930b3
+        echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+    - shell: bash
+      working-directory: application
+      run: flutter pub get --enforce-lockfile
