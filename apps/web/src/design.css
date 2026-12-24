@@ -1204,3 +1204,9 @@ dialog.payment-popup {
   dialog.payment-popup[open] {animation: payment-in 190ms ease-out}
   @keyframes payment-in {from {opacity:0;transform:translateY(10px) scale(.98)}}
 }
+@media (max-width: 380px), (max-height: 620px) {
+  .payment-actions {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .payment-actions svg {display:none}
+  .payment-popup canvas {width:min(100%,180px);margin:8px auto}
+  .payment-popup p {margin:6px auto 10px}
+}
