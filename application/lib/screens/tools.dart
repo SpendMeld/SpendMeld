@@ -349,97 +349,11 @@ extension _Tools on _HomeState {
       hint: 'Use a registered UPI address. Check the resolved payee in the payment app and verify receipt with your bank.',
     );
     if (d == null) return;
-    final address = RegExp(r'^\d{8,10}$').hasMatch(d['pa']!)
-        ? d['linked']!
-        : d['pa']!;
-    if (!RegExp(
-      r'^[a-zA-Z0-9][a-zA-Z0-9._-]{1,127}@[a-zA-Z][a-zA-Z0-9.-]{1,63}$',
-    ).hasMatch(address)) {
-      throw const FormatException(
-        'Enter the exact UPI ID including its @handle. For a number, add the linked UPI ID.',
-      );
-    }
-    if (RegExp(
-      r'[\p{Cc}\p{Cf}]',
-      unicode: true,
-    ).hasMatch(d['pn']! + d['tn']!)) {
-      throw const FormatException('Check the payee name and note.');
-    }
-    final query = {
-      'pa': address,
-      'pn': d['pn']!,
-      'cu': 'INR',
-      if (d['amount'] != '') 'am': decimal(minor(d['amount']!, 'INR'), 'INR'),
-      if (d['tn'] != '') 'tn': d['tn']!,
-    };
-    final link =
-        'upi://pay?${query.entries.map((e) => "${e.key}=${Uri.encodeComponent(e.value)}").join("&")}';
-    final key = GlobalKey();
+    final payment = paymentUri(d);
     if (!mounted) return;
     await showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Scan to pay'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              RepaintBoundary(
-                key: key,
-                child: ColoredBox(
-                  color: Colors.white,
-                  child: QrImageView(
-                    data: link,
-                    backgroundColor: Colors.white,
-                    padding: const EdgeInsets.all(18),
-                    size: 224,
-                  ),
-                ),
-              ),
-              SelectableText(
-                '${query["pn"]}\n$address\nINR ${query["am"] ?? "open amount"}',
-                textAlign: TextAlign.center,
-              ),
-              const Text('A QR request does not confirm payment.'),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Clipboard.setData(ClipboardData(text: link)),
-            child: const Text('Copy link'),
-          ),
-          TextButton(
-            onPressed: () async {
-              try {
-                final box =
-                    key.currentContext!.findRenderObject()
-                        as RenderRepaintBoundary;
-                final image = await box.toImage(pixelRatio: 4);
-                final bytes = await image.toByteData(
-                  format: ui.ImageByteFormat.png,
-                );
-                image.dispose();
-                if (ctx.mounted) {
-                  await shareBytes(
-                    ctx,
-                    bytes!.buffer.asUint8List(),
-                    'SpendMeld-UPI.png',
-                    'image/png',
-                  );
-                }
-              } catch (_) {
-                if (ctx.mounted) message(ctx, 'Cannot share the QR image.');
-              }
-            },
-            child: const Text('Share QR'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Close'),
-          ),
-        ],
-      ),
+      builder: (_) => PaymentDialog(payment),
     );
   }
 }

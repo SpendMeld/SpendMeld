@@ -2,6 +2,18 @@
 
 Track personal spending, plan budgets and settle shared bills. Use the web app with PostgreSQL or run the Flutter app offline on Android and iOS.
 
+[![Latest release](https://img.shields.io/github/v/release/SpendMeld/SpendMeld)](https://github.com/SpendMeld/SpendMeld/releases)
+[![Download Android APK](https://img.shields.io/badge/Android-Get_APK-5145cc?style=for-the-badge)](https://github.com/SpendMeld/SpendMeld/releases/latest)
+[![iOS installation](https://img.shields.io/badge/iOS-Installation-24283d?style=for-the-badge)](Docs/MOBILE_BUILD_GUIDE.md)
+
+## Install SpendMeld
+
+- **Android 7.0+ (API 24)** — Open [Releases](https://github.com/SpendMeld/SpendMeld/releases), expand Assets and choose the signed `-android.apk` when published. Verify the [checksum](Docs/RELEASE_PROCESS.md), open the APK and allow installation from that source if prompted. The AAB is for Google Play.
+- **iOS 15+** — Use an official TestFlight invitation or App Store listing when announced. The App Store IPA is a submission package. For personal development, [run with Xcode](Docs/IOS.md).
+- **Web** — Use a modern browser and your workspace URL. Self-hosting instructions follow below.
+
+If there are no published binaries, use the build instructions below. Start with the [user guide](Docs/USER_GUIDE.md), [screen map](Docs/APPLICATION_FLOW.md) or [documentation index](Docs/README.md).
+
 ## Run locally
 
 Install Docker with Compose v2. From the project root, run one command.
@@ -43,7 +55,7 @@ Choose **Continue offline** for a private ledger. For shared online accounts, en
 | `apps/web` | React, TypeScript and Vite |
 | `application/lib` | Flutter UI, offline ledger, API client, encryption and exports |
 | `application/android` and `application/ios` | Platform launchers, signing and platform settings |
-| `deploy` and `scripts` | Caddy, PostgreSQL schema and operator tools |
+| `deploy` and `scripts` | NGINX, PostgreSQL schema and operator tools |
 | `Docs` | [All guides](Docs/INDEX.md) |
 
 [Feature list](Docs/FEATURES.md) · [Contribute](Docs/CONTRIBUTING.md) · [Security](Docs/SECURITY.md) · [Test coverage](Docs/VERIFICATION.md)

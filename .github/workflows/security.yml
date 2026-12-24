@@ -24,6 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 18
     strategy:
+      fail-fast: false
       matrix:
         service: [api, web, db, backup]
     steps:
@@ -34,11 +35,8 @@ jobs:
         env:
           SERVICE: ${{ matrix.service }}
         run: |
-          if [ "$SERVICE" = db ]; then
-            docker pull postgres:19-alpine
-            docker tag postgres:19-alpine outlay-scan:ci
-          elif [ "$SERVICE" = backup ]; then
-            docker build --pull --target backup -f apps/api/Dockerfile -t outlay-scan:ci .
+          if [ "$SERVICE" = db ] || [ "$SERVICE" = backup ]; then
+            docker build --pull --target "$SERVICE" -f apps/api/Dockerfile -t outlay-scan:ci .
           else
             docker build --pull -f "apps/$SERVICE/Dockerfile" -t outlay-scan:ci .
           fi

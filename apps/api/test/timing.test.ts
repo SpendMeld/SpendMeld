@@ -52,3 +52,12 @@ test("invalid schedules, arbitrary paths and external plaintext hosts are refuse
   assert.throws(() => clientEnv(env));
   assert.equal(clientEnv({ ...env, OUTLAY_TLS: "yes" }).PGSSLMODE, "verify-full");
 });
+
+test("backup configuration accepts both public age formats before age validation", () => {
+  for (const recipient of [`age1${"x".repeat(58)}`, `age1pq1${"x".repeat(1952)}`]) {
+    assert.equal(outputConfig({ BACKUP_RECIPIENT: recipient }).recipient, recipient);
+  }
+  for (const recipient of ["AGE-SECRET-KEY-1", "age1pq1short", "age1pq1\n"]) {
+    assert.throws(() => outputConfig({ BACKUP_RECIPIENT: recipient }));
+  }
+});

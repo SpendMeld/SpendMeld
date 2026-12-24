@@ -3,6 +3,7 @@ import { QrCode, Download, LockKeyhole, Trash2, ShieldCheck, CreditCard } from "
 import { z } from "zod";
 import { Form, minor, type User } from "./core";
 import { Mark } from "./logo";
+import { paintPayment } from "./paymentQr";
 import { saveFile } from "./native";
 import { create, unlock, seal, commit, current } from "./vault";
 
@@ -34,25 +35,55 @@ export function Payments({ user }: { user: User }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const linked = /^\d{8,10}$/.test(id.trim());
   const revision = useRef(0);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const png = useRef<File | null>(null);
+  const [status, notify] = useState("");
   async function generate(d: FormData) {
     fail("");
-    set(undefined);
+    notify("");
     const info = request(d),
-      version = revision.current;
-    const QR = await import("qrcode");
-    await QR.toCanvas(canvas.current, info.uri, {
-      width: 768,
-      margin: 4,
-      errorCorrectionLevel: "M",
-      color: { dark: "#101629", light: "#ffffff" },
-    });
-    if (revision.current === version) set(info);
-  }
-  async function save() {
+      version = ++revision.current;
     if (!canvas.current) return;
-    const blob = await new Promise<Blob | null>((done) => canvas.current?.toBlob(done, "image/png"));
-    if (!blob) throw Error("Unable to export the QR image");
-    await saveFile(new Uint8Array(await blob.arrayBuffer()), "SpendMeld-UPI.png", "image/png");
+    const blob = await paintPayment(canvas.current, info.uri);
+    if (version !== revision.current) return;
+    png.current = new File([blob], "SpendMeld-UPI.png", { type: "image/png" });
+    set(info);
+    dialog.current?.showModal();
+  }
+  function close() {
+    const el = dialog.current;
+    if (!el) return;
+    const finish = () => {
+      el.close();
+      set(undefined);
+      png.current = null;
+    };
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return finish();
+    el.animate([{ opacity: 1 }, { opacity: 0, transform: "translateY(8px)" }], 140).onfinish = finish;
+  }
+  async function act(action: "save" | "share" | "copy") {
+    const file = png.current;
+    if (!file || !result) return;
+    fail("");
+    notify("");
+    try {
+      if (action === "copy") {
+        await navigator.clipboard.writeText(result.address);
+        notify("UPI ID copied");
+      } else if (action === "share" && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file] });
+      } else {
+        await saveFile(new Uint8Array(await file.arrayBuffer()), file.name, file.type);
+        if (action === "share") notify("File sharing unavailable. Share the downloaded PNG.");
+      }
+    } catch (e) {
+      if (e instanceof DOMException && e.name === "AbortError") return;
+      fail(
+        action === "copy"
+          ? "Select the UPI ID and copy it manually."
+          : "Could not export. Try Download QR again.",
+      );
+    }
   }
   return (
     <div className="report-grid">
@@ -114,35 +145,48 @@ export function Payments({ user }: { user: User }) {
           <Mark />
           SpendMeld
         </div>
-        {!result && (
-          <>
-            <QrCode size={72} />
-            <h2>Payment QR</h2>
-            <p>
-              Check the UPI ID before sharing. The payer should verify your bank-displayed name before
-              approving a transfer.
-            </p>
-          </>
-        )}
-        <canvas aria-label="UPI payment QR" hidden={!result} ref={canvas} />
+        <QrCode size={56} />
+        <h2>Payment QR</h2>
+        <p>Check the UPI ID before sharing. Verify receipt in your bank app.</p>
+      </section>
+      <dialog
+        className="payment-popup"
+        ref={dialog}
+        aria-labelledby="payment-title"
+        onCancel={(e) => {
+          e.preventDefault();
+          close();
+        }}
+      >
+        <h2 id="payment-title">Scan to pay</h2>
+        <canvas aria-label="UPI payment QR" ref={canvas} />
         {result && (
           <>
-            <h2>{result.name}</h2>
-            <b>{result.address}</b>
+            <strong>{result.name}</strong>
+            <div>{result.address}</div>
             {result.linked && <small>Number ending {result.linked.slice(-4)} · supplied by you</small>}
             {result.amount && <h2>₹{result.amount}</h2>}
-            <button type="button" onClick={() => save().catch((e) => fail(e.message))}>
-              <Download />
-              Save QR image
-            </button>
           </>
         )}
+        <p>Verify receipt in your bank app. Never enter a PIN to receive money.</p>
+        <div className="payment-actions">
+          <button type="button" onClick={() => act("save")}>
+            <Download size={16} />
+            Download QR
+          </button>
+          <button type="button" onClick={() => act("share")}>
+            Share QR
+          </button>
+          <button type="button" onClick={() => act("copy")}>
+            Copy UPI ID
+          </button>
+          <button type="button" onClick={close}>
+            Close
+          </button>
+        </div>
+        <div role="status">{status}</div>
         {error && <p role="alert">{error}</p>}
-        <small>
-          Verify receipt in your bank app. SpendMeld cannot confirm transfers. Never enter a PIN to
-          receive money.
-        </small>
-      </section>
+      </dialog>
     </div>
   );
 }

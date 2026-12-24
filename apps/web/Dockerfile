@@ -9,11 +9,10 @@ COPY apps/web/ apps/web/
 ARG VITE_PRIVACY_CONTACT
 ARG VITE_PRIVACY_DETAILS
 RUN npm run build -w @outlay/web
-FROM caddy:2-alpine
-RUN cp /usr/bin/caddy /tmp/unprivileged-caddy && mv /tmp/unprivileged-caddy /usr/bin/caddy
+FROM alpine:3
+RUN apk upgrade --no-cache && apk add --no-cache nginx
 COPY --from=build /app/apps/web/dist /srv
-COPY deploy/Caddyfile /etc/caddy/Caddyfile
-ENV XDG_CONFIG_HOME=/tmp/config XDG_DATA_HOME=/tmp/data
+COPY deploy/nginx.conf /etc/nginx/nginx.conf
 USER 10001:10001
 EXPOSE 8080
-CMD ["caddy","run","--config","/etc/caddy/Caddyfile","--adapter","caddyfile"]
+CMD ["nginx","-g","daemon off;"]

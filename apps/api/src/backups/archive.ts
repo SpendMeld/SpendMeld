@@ -24,7 +24,7 @@ const toolEnv = { PATH: process.env.PATH, LANG: "C" };
 export function outputConfig(env: NodeJS.ProcessEnv = process.env) {
   const recipient = z
     .string()
-    .regex(/^age1[a-z0-9]{58}$/)
+    .regex(/^age1([a-z0-9]{58}|pq1[a-z0-9]{1952})$/)
     .parse(env.BACKUP_RECIPIENT);
   const keep = z.coerce
     .number()

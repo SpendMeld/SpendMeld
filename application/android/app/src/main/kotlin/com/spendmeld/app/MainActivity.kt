@@ -1,5 +1,52 @@
 package com.spendmeld.app
 
+import android.content.Intent
 import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
 
-class MainActivity : FlutterActivity()
+class MainActivity : FlutterActivity() {
+    private var pending: Pair<ByteArray, MethodChannel.Result>? = null
+    private val saveQr = 5081
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.spendmeld.app/qr")
+            .setMethodCallHandler { call, result ->
+                val bytes = call.arguments as? ByteArray
+                when {
+                    call.method != "save" -> result.notImplemented()
+                    pending != null || bytes == null -> result.error("busy", "Cannot export", null)
+                    else -> {
+                        pending = bytes to result
+                        try {
+                            startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                                addCategory(Intent.CATEGORY_OPENABLE)
+                                type = "image/png"
+                                putExtra(Intent.EXTRA_TITLE, "SpendMeld-UPI.png")
+                            }, saveQr)
+                        } catch (_: Exception) {
+                            pending = null
+                            result.error("picker", "Cannot open Files", null)
+                        }
+                    }
+                }
+            }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode != saveQr) return super.onActivityResult(requestCode, resultCode, data)
+        val (bytes, result) = pending ?: return
+        pending = null
+        val uri = data?.data
+        if (resultCode != RESULT_OK || uri == null) return result.success(false)
+        Thread {
+            try {
+                requireNotNull(contentResolver.openOutputStream(uri, "wt")).use { it.write(bytes) }
+                result.success(true)
+            } catch (_: Exception) {
+                result.error("write", "Cannot save image", null)
+            }
+        }.start()
+    }
+}

@@ -88,7 +88,7 @@ The default destination is a Docker volume on the stack host. Copy encrypted arc
 ## Development and hosting
 
 - GPL-3.0-only monorepo with a Node.js and TypeScript API, React and Vite website, and a Flutter app with separate Android and iOS targets under `application/`.
-- Dockerfiles and Compose for local PostgreSQL or a hosted database with verified TLS and optional private CA. Database passwords stay on the server. Caddy serves the website and proxies the API.
+- Dockerfiles and Compose for local PostgreSQL or a hosted database with verified TLS and optional private CA. Database passwords stay on the server. NGINX serves the website and proxies the API.
 - Flutter hot reload, VS Code debugging profiles, Compose watch, local OTP inbox, empty schema, versioned migrations and restricted database roles.
 - Biome, TypeScript, unit and PostgreSQL integration tests, browser and offline tests, accessibility checks, backup and recovery tests, GitHub Actions, dependency updates, CodeQL, audit and container scanning workflows.
 - [Setup and localhost](SpendMeld-Setup.md) · [Backup operations](BACKUPS.md) · [API](API.md) · [Security](SECURITY.md) · [Test results](VERIFICATION.md) · [Android and Play Store](PLAY_STORE.md) · [iOS](IOS.md)

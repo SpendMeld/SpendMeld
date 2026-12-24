@@ -18,3 +18,4 @@
 !apps/web/src/**
 !deploy/
 !deploy/Caddyfile
+!deploy/nginx.conf

@@ -35,6 +35,6 @@ if [[ -z "$recipient" ]];then
  chmod 600 "$identity"
  printf 'Private recovery key saved in %s\nCopy it to secure offline storage. Losing it prevents recovery.\n' "$identity"
 fi
-if ! [[ "$recipient" =~ ^age1[a-z0-9]{58}$ ]];then echo "Use a public age recipient." >&2;exit 1;fi
+if ! [[ "$recipient" =~ ^age1([a-z0-9]{58}|pq1[a-z0-9]{1952})$ ]];then echo "Use a public age recipient." >&2;exit 1;fi
 printf '\nBACKUP_ADMIN_ID=%s\nBACKUP_RECIPIENT=%s\nBACKUP_KEEP=%s\n' "$admin" "$recipient" "$keep" >>"$file"
 printf 'Saved public settings in %s. Start the backups profile, then enable a schedule in Account settings or the CLI.\n' "$file"
