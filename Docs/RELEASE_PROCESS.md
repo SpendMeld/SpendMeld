@@ -2,7 +2,9 @@
 
 ## Preview builds
 
-Include `[preview]` in the head commit message on a main push to request a public test build. First confirm the matching version across manifests and that the prerelease tag is unused. CI creates one `vX.Y.Z-preview.1` per version. Use a new version for a new preview. Ordinary main pushes run checks without creating releases.
+Every push to main touching `application/` produces one public GitHub prerelease after all checks pass. CI checks the full push range, including additions, edits, moves and deletions. No special commit message or manual tag is needed. PRs, manual checks on main and pushes confined to other folders do not publish previews.
+
+The tag uses the Flutter version and GitHub run ID, for example `v0.5.0-preview.51521749358`. Consecutive pushes can use the same pubspec version. Reruns keep the same tag and cannot overwrite a published build. The production tag process below still checks versions across the monorepo.
 
 Preview assets include the APK, AAB, Xcode Simulator ZIP and SHA256SUMS.txt. The Android app uses a separate application identifier and a temporary key. Use test data only. Uninstall before replacing it, which erases local records. Never upload this AAB to a store. See [iOS instructions](IOS.md) for the simulator. Preview jobs receive no production signing credentials.
 

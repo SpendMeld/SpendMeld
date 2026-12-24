@@ -12,7 +12,7 @@ flowchart TD
   Native --> Gate
   Gate -->|No| Stop[Block publication]
   Gate -->|Ordinary change| Done[Checks complete]
-  Gate -->|Explicit preview on main| Preview[GitHub prerelease]
+  Gate -->|Main push touching application/| Preview[GitHub prerelease]
   Gate -->|Validated stable tag| Sign[Protected mobile signing]
   Sign --> Verify[Verify signatures, archives and checksums]
   Verify --> Publish[GitHub Release]
@@ -24,7 +24,7 @@ flowchart TD
 - Compose exercises the Node 26 and PostgreSQL 19 stack, browser interactions, offline behavior, mobile layouts and backup service. Inspect the synthetic Collect screenshots in run artifacts when diagnosing rendering changes.
 - Security scans the API, frontend, database and backup images in parallel with Trivy. CodeQL analyzes JavaScript and TypeScript. Only the analysis job has security event write access.
 - Linux checks Dart formatting, analyzer results, Flutter unit, widget and connected tests, debug APK and lint. Outside tag runs, a temporary key also exercises APK and AAB release builds. macOS checks CocoaPods and Xcode, builds for Simulator and validates the unsigned device build.
-- Updated PRs cancel superseded runs. A failed required job blocks distribution. Only the publish job can write repository contents. Signing secrets belong in the protected mobile-release environment. See the [release runbook](RELEASE_PROCESS.md).
+- Updated PRs cancel superseded runs. Each push to main has an independent run so queued mobile changes are retained. A failed required job blocks distribution. Only the publish job can write repository contents. Signing secrets belong in the protected mobile-release environment. See the [release runbook](RELEASE_PROCESS.md).
 
 Use **Actions → CI → Run workflow** on main for checks or select an existing stable tag for a release retry. GitHub Releases holds downloadable app files. GitHub Packages is unused.
 

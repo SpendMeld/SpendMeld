@@ -9,14 +9,15 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}-${{ github.ref == 'refs/heads/main' && github.run_id || 'shared' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
   API_URL: ${{ vars.API_URL }}
   TAG: ${{ github.ref_name }}
-  PREVIEW: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' && contains(github.event.head_commit.message, '[preview]') }}
 jobs:
   test:
+    outputs:
+      preview_tag: ${{ steps.mobile_changes.outputs.tag }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     services:
@@ -35,6 +36,22 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+          fetch-depth: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && '0' || '1' }}
+      - name: Detect application changes across the full push
+        id: mobile_changes
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          range="$BEFORE..$GITHUB_SHA"
+          if [[ "$BEFORE" =~ ^0+$ ]]; then range="$GITHUB_SHA"; fi
+          change=$(git rev-list --full-history -1 "$range" -- application/)
+          if [[ -n "$change" ]]; then
+            version=$(awk -F '[ +]' '/^version:/{print $2}' application/pubspec.yaml)
+            [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+            echo "tag=v$version-preview.$GITHUB_RUN_ID" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           cache: npm
@@ -132,6 +149,7 @@ jobs:
           queries: security-extended
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
   native:
+    needs: test
     strategy:
       fail-fast: false
       matrix:
@@ -142,6 +160,7 @@ jobs:
       run:
         working-directory: application
     env:
+      PREVIEW_TAG: ${{ needs.test.outputs.preview_tag }}
       FLUTTER_SUPPRESS_ANALYTICS: "true"
       DART_SUPPRESS_ANALYTICS: "true"
     steps:
@@ -174,9 +193,8 @@ jobs:
           export ANDROID_KEYSTORE_PASSWORD=$(openssl rand -hex 24)
           export ANDROID_KEY_PASSWORD="$ANDROID_KEYSTORE_PASSWORD" ANDROID_KEY_ALIAS=ci
           export TAG="v$(awk -F '[ +]' '/^version:/{print $2}' pubspec.yaml)" API_URL=''
-          if [[ "$PREVIEW" == true ]]; then
-            (cd .. && bash scripts/release-version.sh "$TAG")
-            export TAG="$TAG-preview.1"
+          if [[ -n "$PREVIEW_TAG" ]]; then
+            export TAG="$PREVIEW_TAG"
             sed -i 's/applicationId = "com.spendmeld.app"/applicationId = "com.spendmeld.app.preview"/' android/app/build.gradle.kts
             grep -Fq 'applicationId = "com.spendmeld.app.preview"' android/app/build.gradle.kts
             sed -i 's/android:label="SpendMeld"/android:label="SpendMeld Preview"/' android/app/src/main/AndroidManifest.xml
@@ -196,14 +214,13 @@ jobs:
           flutter build ios --simulator --debug --no-codesign --no-pub
           xcodebuild -list -workspace ios/Runner.xcworkspace
       - name: Package iOS Simulator app
-        if: runner.os == 'macOS' && env.PREVIEW == 'true'
+        if: runner.os == 'macOS' && env.PREVIEW_TAG != ''
         run: |
           mkdir -p ../out
-          version=$(awk -F '[ +]' '/^version:/{print $2}' pubspec.yaml)
-          ditto -c -k --keepParent build/ios/iphonesimulator/Runner.app "../out/SpendMeld-v$version-preview.1-ios-simulator.zip"
+          ditto -c -k --keepParent build/ios/iphonesimulator/Runner.app "../out/SpendMeld-$PREVIEW_TAG-ios-simulator.zip"
       - if: runner.os == 'macOS'
         run: flutter build ios --release --no-codesign --no-pub
-      - if: env.PREVIEW == 'true'
+      - if: env.PREVIEW_TAG != ''
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: release-${{ runner.os }}
@@ -301,7 +318,7 @@ jobs:
       needs.images.result == 'success' && needs.static-analysis.result == 'success' &&
       needs.native.result == 'success' &&
       ((github.ref_type == 'tag' && needs.android.result == 'success' && needs.ios.result == 'success') ||
-      (github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[preview]')))
+      (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.test.outputs.preview_tag != ''))
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -316,18 +333,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          PREVIEW_TAG: ${{ needs.test.outputs.preview_tag }}
           SIGNED: ${{ needs.ios.outputs.signed }}
         run: |
           set -euo pipefail
-          if [[ "$PREVIEW" == true ]]; then
-            apk=(SpendMeld-v*-preview.1-android.apk)
-            TAG=${apk[0]#SpendMeld-}
-            TAG=${TAG%-android.apk}
-            [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-preview\.1$ ]]
+          if [[ -n "$PREVIEW_TAG" ]]; then
+            TAG="$PREVIEW_TAG"
           fi
           files=("SpendMeld-$TAG-android.apk" "SpendMeld-$TAG-android.aab")
           note="Android users should download the APK. iOS passed unsigned build validation only."
-          if [[ "$PREVIEW" == true ]]; then
+          if [[ -n "$PREVIEW_TAG" ]]; then
             files+=("SpendMeld-$TAG-ios-simulator.zip")
             note="Test data only. Android preview has a separate app ID and disposable key. Uninstall before replacing it. The AAB is for testing only. The iOS ZIP requires Xcode Simulator on a Mac and cannot be installed on iPhone."
           elif [[ "$SIGNED" == true ]]; then
@@ -339,7 +354,7 @@ jobs:
           for file in "${files[@]}"; do test -s "$file"; unzip -tq "$file"; done
           sha256sum "${files[@]}" > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
-          if [[ "$PREVIEW" == true ]]; then
+          if [[ -n "$PREVIEW_TAG" ]]; then
             gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --generate-notes --notes "$note" --title "SpendMeld $TAG" "${files[@]}" SHA256SUMS.txt
           else
             test "$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)" = "$GITHUB_SHA"
