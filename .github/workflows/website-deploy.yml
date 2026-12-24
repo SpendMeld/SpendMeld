@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "website/**"
+      - ".github/website.test.cjs"
       - ".github/workflows/website-deploy.yml"
   workflow_dispatch:
 
@@ -29,6 +30,12 @@ jobs:
         with:
           ref: main
           persist-credentials: false
+
+      - name: Check the website in Chrome
+        run: |
+          version=$(node -p "require('./package-lock.json').packages['node_modules/playwright-core'].version")
+          npm install --prefix "$RUNNER_TEMP/site-tests" --ignore-scripts --no-audit --no-fund "playwright-core@$version"
+          NODE_PATH="$RUNNER_TEMP/site-tests/node_modules" node .github/website.test.cjs
 
       - uses: actions/configure-pages@v5
 
