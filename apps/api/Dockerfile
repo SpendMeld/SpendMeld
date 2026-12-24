@@ -18,7 +18,7 @@ RUN apk upgrade --no-cache && apk add --no-cache su-exec \
 # Optional background worker. The main API image has no pg_dump or age tools.
 FROM db AS backup
 WORKDIR /app
-RUN apk add --no-cache age ca-certificates libstdc++ tzdata \
+RUN apk add --no-cache age ca-certificates libstdc++ libatomic tzdata \
     && addgroup -S -g 10001 outlay && adduser -S -D -u 10001 -G outlay outlay \
     && mkdir /backups && chown 10001:10001 /backups && chmod 0700 /backups
 COPY --from=deps /usr/local/bin/node /usr/local/bin/node
@@ -30,7 +30,7 @@ USER 10001:10001
 ENTRYPOINT ["node","dist/backup-worker.js"]
 CMD ["serve"]
 FROM node:26-alpine AS api
-RUN apk upgrade --no-cache
+RUN apk upgrade --no-cache && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 WORKDIR /app
 ENV NODE_ENV=production HOST=0.0.0.0
 COPY --from=prod /app/node_modules ./node_modules

@@ -8,7 +8,7 @@ Run Docker commands at the repository root with a current Docker Compose v2 plug
 docker compose up
 ```
 
-Open [the site](http://localhost:8080). Use `localhost` in the browser because the API checks the browser origin. The API is available under the same address at `/api`. Caddy serves the compiled app. PostgreSQL stays on Docker's internal network. The SMS inbox runs inside the development API and is published only on loopback. Nothing needs to be copied from `.env.example` before startup.
+Open [the site](http://localhost:8080). Use `localhost` in the browser because the API checks the browser origin. The API is available under the same address at `/api`. NGINX serves the compiled app. PostgreSQL stays on Docker's internal network. The SMS inbox runs inside the development API and is published only on loopback. Nothing needs to be copied from `.env.example` before startup.
 
 1. Create an account with an email and password or choose **Continue with phone**.
 2. For the test phone flow enter `+12025550123`, send the code and open [the developer inbox](http://localhost:8025). Only fictional numbers in the range `+12025550100` to `+12025550199` work. Sign in with the current code and a display name.

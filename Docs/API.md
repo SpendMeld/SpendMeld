@@ -77,7 +77,7 @@ Use equal with value 1 per participant, exact with minor units, percent with bas
 
 Errors return JSON with an error string. Expect 400 for invalid input, 401 for expired credentials, 403 for invalid write context or password, 404 for inaccessible records, 409 for conflicts, 413 for oversized bodies, 429 for throttling and 503 for saturated password processing. On uncertain network outcomes, check history before creating another request ID.
 
-The API container exposes /health and /ready internally. Caddy only forwards /api routes. The public website includes /privacy and /delete-account.
+The API container exposes /health and /ready internally. NGINX only forwards /api routes. The public website includes /privacy and /delete-account.
 
 ## Phone verification
 
