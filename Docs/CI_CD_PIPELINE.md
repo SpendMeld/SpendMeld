@@ -4,7 +4,7 @@ Automatic jobs follow the changed paths. [Application CI](../.github/workflows/c
 
 | Changes on main | What runs |
 | --- | --- |
-| `website/**` | Upload the static site, then deploy that artifact to GitHub Pages |
+| `website/**` or `.github/workflows/website-deploy.yml` | Upload the static site, then deploy that artifact to GitHub Pages |
 | `application/**` | Flutter checks, Android, iOS and a GitHub prerelease |
 | `apps/api/**` | API checks, database tests, CodeQL and API, database and backup image scans |
 | `apps/web/**` | Frontend checks, browser tests, CodeQL and frontend image scan |
@@ -12,7 +12,7 @@ Automatic jobs follow the changed paths. [Application CI](../.github/workflows/c
 | `Docs/**` or README only | No automatic workflow |
 | Stable version tag | Full CI and protected production release process |
 
-Changes spanning multiple folders select the union of their jobs. The web client imports `apps/api/src/contracts.ts` and `money.ts`, so either shared file selects both workspaces. For other scripts, deployment files and Flutter tooling see the [path rules](../.github/ci/changes.py). CI configuration edits run routing tests. Pull requests to main run applicable checks without publishing. The website deploys only on pushes to main that change the site or a manual main dispatch.
+Changes spanning multiple folders select the union of their jobs. The web client imports `apps/api/src/contracts.ts` and `money.ts`, so either shared file selects both workspaces. For other scripts, deployment files and Flutter tooling see the [path rules](../.github/ci/changes.py). CI configuration edits run routing tests. Pull requests to main run applicable checks without publishing. The website deploys only on pushes to main that change the site or its own workflow, or a manual main dispatch.
 
 ```mermaid
 flowchart TD
