@@ -19,4 +19,4 @@ The simulator can use the Compose host at `http://localhost:8080` in debug mode.
 4. Build with `flutter build ipa --release --dart-define=API_URL=https://money.example.com` using your deployment origin. Review the archive under `build/ios/archive` and the IPA under `build/ios/ipa`. Keep signing and distribution credentials outside Git.
 5. Before any store distribution, review GPLv3 and platform distribution terms with the rights holders. If the terms cannot be met, resolve licensing before distributing. Upload an authorized build with Xcode Organizer or Transporter, test via TestFlight and then submit through [App Store Connect](https://appstoreconnect.apple.com/).
 
-See [Flutter's iOS release guide](https://docs.flutter.dev/deployment/ios). CI builds an unsigned simulator target. Signing, submission and approvals are separate.
+See [Flutter's iOS release guide](https://docs.flutter.dev/deployment/ios). CI validates simulator and unsigned device builds. See [release automation](RELEASE_PROCESS.md) for optional signing and upload.

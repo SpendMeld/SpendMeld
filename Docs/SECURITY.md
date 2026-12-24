@@ -53,3 +53,9 @@ Use the [encrypted backup and recovery procedure](BACKUPS.md). New installations
 - [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)
 - [OWASP Session Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)
 - [PostgreSQL backup documentation](https://www.postgresql.org/docs/current/backup.html)
+
+## Mobile distribution and payment privacy
+
+Scope release credentials to the [protected signing environment](RELEASE_PROCESS.md). Require review for tag creation and signing. Keep signing material out of pull request jobs. An App Store profile and Android upload key identify a publisher. Never distribute either as an artifact.
+
+A UPI image contains a readable address, name, amount and note when supplied. Treat exported images and clipboard contents as personal data. Use synthetic IDs for tests and never ask for payment PINs. A valid QR syntax does not establish account ownership.

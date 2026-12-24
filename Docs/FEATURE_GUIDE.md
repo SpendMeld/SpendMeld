@@ -1,0 +1,28 @@
+# Feature guide
+
+The table describes implemented behavior. **Book** means the encrypted local vault for offline use or the selected server database when connected. Server operations require connectivity. **Local** actions run on the client even when a workspace supplies the surrounding screen.
+
+| Goal | Flutter / web route | Actions and result | Storage and privacy |
+| --- | --- | --- | --- |
+| Dashboard | Overview / Overview | Choose month or year, inspect income, spending, savings and recent activity | Book. Hide financial totals before screen sharing |
+| History | Overview entries / Transactions | Add income or expense, inspect details and void mistakes. Web adds search and filters | Book. Check the period and ledger before removing |
+| Categories | Entry form / Add transaction | Choose a predefined category for reports and spending limits | Book. Avoid private details in shared descriptions |
+| Calendar | Calendar / Calendar | Drill from year to month and day, review entries and prefill a date | Book. Check the date before saving |
+| Limits | More → Set monthly limit / Budgets | Set a category cap and compare it with spending. Zero clears a mobile limit | Book. Limits do not block payments |
+| Accounts | More → Accounts / Accounts | Create a balance, assign entries or transfer between owned accounts | Book. These are records, never bank credentials |
+| Reuse | Entry detail and More / Transactions | Repeat a personal entry, use a template or schedule it monthly | Book. Offline rules catch up on use. Server rules run in the background |
+| Analytics | Reports / Reports | Export the selected period as PDF, Excel or CSV. Web also exports filtered rows | Book to local file. Exported reports can expose names and amounts |
+| Splits | Groups → Add bill / Groups | Select payers and participants. Split equally, by amounts, percentages, shares or adjustments. Inspect activity and record repayment | Book. Offline people are labels. Connected members can see earlier group activity |
+| Manage groups | Groups / Groups | Add a local person or invite an account online. Join by code, review balances, export CSV. Eligible owners can archive and reopen | Book. Keep invitation codes private. Confirm connected repayments independently |
+| Receive INR | More → Receive via UPI / Collect | Enter exact ID or number plus linked ID, name, optional amount and note. Review, download, share, copy ID or close | Local. A request exposes its fields to anyone with the PNG. No automatic settlement |
+| Card references | More → Card locker / Cards | Create a separate lock, store issuer, network and last four digits, delete or lock | Local, separate from backups. Never enter a PIN, CVV or full number |
+| Account | More / Account | View identity, manage phone, sign out, review privacy or delete. Toggle theme in More or web toolbar | Session actions require the API. Local deletion affects the device vault |
+| Currency | Currency selector / Change currency | Choose one of 36 ledgers. Balances stay separate | Book. No automatic conversion. UPI always uses INR |
+| Backup | More → Export encrypted ledger / device export | Keep an encrypted copy and restore from the welcome flow | Device only. Keep passphrase separate. Card locker excluded |
+| Database recovery | More or Account → Database backups | Authorized administrator checks worker, schedules or requests an encrypted backup | Server only. Preserve the recovery identity outside the host |
+
+## Limits and future work
+
+Platform parity is partial. Web offers richer history filters and charts. Offline groups lack remote invitations and confirmations. Authentication options vary by deployment. Profile controls cover identity and access, with no general profile editor assumed.
+
+Automatic merging of offline and hosted books, bank-side ID lookup, payment confirmation, custom category management and exchange-rate conversion are outside the current implementation. No delivery date is implied. See [detailed capabilities](FEATURES.md).

@@ -1,5 +1,7 @@
 # SpendMeld documentation
 
+See the [handbook](README.md) for screen maps, release credentials and operating procedures.
+
 | Goal | Guide |
 | --- | --- |
 | Run on localhost, deploy or upgrade | [Setup and environments](SpendMeld-Setup.md) |

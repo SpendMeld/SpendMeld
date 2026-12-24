@@ -1,0 +1,60 @@
+# Release runbook
+
+## Protect signing material first
+
+Create a GitHub Actions environment named **mobile-release**. Limit deployments to protected version tags, restrict tag creation to maintainers and require independent approval. Review the exact commit, workflow, Gradle and Xcode scripts before granting access. Use environment secrets for private values. Never put signing files, encoded values, passwords or real financial fixtures in Git, issues or logs. Base64 is a transport encoding. Keep a separate encrypted recovery copy of each long-lived key.
+
+| Environment secret | Contents |
+| --- | --- |
+| ANDROID_KEYSTORE_BASE64 | Base64 of the Android upload keystore, one line |
+| ANDROID_KEYSTORE_PASSWORD | Store password |
+| ANDROID_KEY_ALIAS | Existing signing alias |
+| ANDROID_KEY_PASSWORD | Private key password |
+| IOS_P12_BASE64 | Base64 of the Apple Distribution identity exported with its private key |
+| IOS_P12_PASSWORD | Nonempty export password |
+| IOS_PROFILE_BASE64 | Base64 App Store provisioning profile matching the certificate, team and com.spendmeld.app |
+| ASC_KEY_ID | App Store Connect API key identifier |
+| ASC_ISSUER_ID | Team key issuer UUID |
+| ASC_PRIVATE_KEY_BASE64 | Base64 of the corresponding private .p8 key |
+
+Use a trusted workstation and a password manager. For example, pipe `base64 < upload.jks | tr -d '\n' | gh secret set ANDROID_KEYSTORE_BASE64 --env mobile-release` in the repository. Use the same pattern for other files. Enter passwords through the secrets UI. Check expiry and rotate compromised credentials immediately.
+
+| Repository variable | Behavior |
+| --- | --- |
+| API_URL | Optional public HTTPS workspace origin without a path. Leave empty for user selection |
+| REQUIRE_IOS | Set to true to require a signed IPA. Otherwise omitting all Apple signing credentials permits Android distribution after unsigned iOS validation |
+| TESTFLIGHT | Set to true to require Apple signing and upload to App Store Connect. Provide all ASC secrets |
+
+Android signing is mandatory. Follow [Play Store setup](PLAY_STORE.md). For Apple distribution enroll in the Apple Developer Program, register the bundle identifier, create the App Store Connect record, accept agreements and create the distribution certificate and matching App Store profile. Export the identity from Keychain Access. For automated upload use a team API key authorized to upload builds. The runner uses a temporary keychain and removes the imported profile. A partial signing configuration fails the run.
+
+## Promote a reviewed commit
+
+1. Update application/pubspec.yaml to a stable version with a fresh positive build number, for example 1.0.0+6. Match the root, API and web package versions, refresh package-lock.json and update the mobile license screen. Never reuse an uploaded build number.
+2. Merge through a PR. Check CI and Security on the intended commit, test installation and upgrades, confirm the configured API origin and perform the [device checklist](MOBILE_BUILD_GUIDE.md).
+3. On an updated main checkout use the following commands only when ready to distribute.
+
+```sh
+bash scripts/release-version.sh v1.0.0
+git tag -a v1.0.0 -m "SpendMeld 1.0.0"
+git push origin refs/tags/v1.0.0
+```
+
+```mermaid
+flowchart TD
+  Tag[Stable version tag] --> Check[Match versions and main ancestry]
+  Check --> CI[Server, web and Flutter validation]
+  CI --> Android[Signed APK and AAB]
+  CI --> IOS{Apple signing configured?}
+  IOS -->|Yes| IPA[Export and verify IPA]
+  IPA --> Upload[Optional App Store Connect upload]
+  IOS -->|Optional and absent| Unsigned[Validate only]
+  Android --> Gate[Check expected files and SHA-256]
+  Upload --> Gate
+  Unsigned --> Gate
+  Gate --> Draft[Draft with generated release notes]
+  Draft --> Publish[Publish GitHub Release]
+```
+
+Expected assets are SpendMeld-v1.0.0-android.apk, SpendMeld-v1.0.0-android.aab, optional SpendMeld-v1.0.0-ios.ipa and SHA256SUMS.txt. Download all listed assets into a clean folder and run `sha256sum -c SHA256SUMS.txt` on Linux or `shasum -a 256 -c SHA256SUMS.txt` on macOS. For one file compare its digest with its line in the manifest. Obtain the manifest from the official release.
+
+Manual dispatch requires selecting an existing tag, not a branch. Retry transient failures using the failed jobs. Inspect any unpublished draft before retrying and never overwrite a published release. If App Store Connect has accepted a build, avoid uploading it again. Apple processing, beta tester access, privacy disclosures, export compliance and store review remain separate. Publish the approved invitation or listing in the README when available. For code fixes use a new version, build number and tag.

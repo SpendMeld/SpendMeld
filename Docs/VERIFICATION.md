@@ -1,6 +1,6 @@
 # SpendMeld 0.5.0 verification
 
-## Release checks
+## Historical development checks before the mobile release workflow
 
 | Area | Result in the development workspace |
 | --- | --- |
