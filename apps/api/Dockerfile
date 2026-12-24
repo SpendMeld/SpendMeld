@@ -9,8 +9,14 @@ COPY apps/api/ apps/api/
 RUN npm run build -w @outlay/api
 FROM deps AS prod
 RUN npm ci --workspace=@outlay/api --omit=dev --ignore-scripts --no-audit
+# Keep the existing database format and entrypoint. Drop root through Alpine's
+# packaged su-exec instead of the bundled Go binary.
+FROM postgres:19-alpine AS db
+RUN apk upgrade --no-cache && apk add --no-cache su-exec \
+    && sed -i 's/gosu postgres/su-exec postgres/g' /usr/local/bin/docker-entrypoint.sh \
+    && rm -f /usr/local/bin/gosu
 # Optional background worker. The main API image has no pg_dump or age tools.
-FROM postgres:19-alpine AS backup
+FROM db AS backup
 WORKDIR /app
 RUN apk add --no-cache age ca-certificates libstdc++ tzdata \
     && addgroup -S -g 10001 outlay && adduser -S -D -u 10001 -G outlay outlay \
@@ -24,6 +30,7 @@ USER 10001:10001
 ENTRYPOINT ["node","dist/backup-worker.js"]
 CMD ["serve"]
 FROM node:26-alpine AS api
+RUN apk upgrade --no-cache
 WORKDIR /app
 ENV NODE_ENV=production HOST=0.0.0.0
 COPY --from=prod /app/node_modules ./node_modules

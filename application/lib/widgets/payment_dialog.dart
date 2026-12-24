@@ -100,8 +100,9 @@ class _PaymentDialogState extends State<PaymentDialog> {
         final bytes = await painter.png();
         if (!mounted) return;
         if (label == 'Download QR') {
-          if (await files.invokeMethod<bool>('save', bytes) == true)
+          if (await files.invokeMethod<bool>('save', bytes) == true) {
             feedback = 'QR saved';
+          }
         } else {
           await shareBytes(context, bytes, 'SpendMeld-UPI.png', 'image/png');
         }
@@ -109,11 +110,12 @@ class _PaymentDialogState extends State<PaymentDialog> {
     } catch (_) {
       feedback = 'Could not complete this action. Please try again.';
     } finally {
-      if (mounted)
+      if (mounted) {
         setState(() {
           busy = false;
           status = feedback;
         });
+      }
     }
   }
 

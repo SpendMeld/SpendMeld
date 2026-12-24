@@ -80,7 +80,14 @@ jobs:
           npm run browser
           npm run phone:test
           npm run offline -w @outlay/web
-          npm run device:test
+          mkdir -p "$RUNNER_TEMP/fixtures"
+          SCREENSHOTS=1 REPORT_DIR="$RUNNER_TEMP/fixtures" npm run device:test
           bash scripts/ci-backup.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: collect-previews
+          path: ${{ runner.temp }}/fixtures/Collect*.png
+          retention-days: 5
       - if: always()
         run: docker compose --profile backups down -v

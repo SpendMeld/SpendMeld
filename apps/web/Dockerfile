@@ -10,6 +10,7 @@ ARG VITE_PRIVACY_CONTACT
 ARG VITE_PRIVACY_DETAILS
 RUN npm run build -w @outlay/web
 FROM caddy:2-alpine
+RUN apk upgrade --no-cache
 RUN cp /usr/bin/caddy /tmp/unprivileged-caddy && mv /tmp/unprivileged-caddy /usr/bin/caddy
 COPY --from=build /app/apps/web/dist /srv
 COPY deploy/Caddyfile /etc/caddy/Caddyfile

@@ -12,7 +12,9 @@ x-api: &api
   dockerfile: apps/api/Dockerfile
 services:
   db:
-    image: postgres:19-alpine
+    build:
+      <<: *api
+      target: db
     restart: unless-stopped
     environment:
       POSTGRES_DB: outlay
