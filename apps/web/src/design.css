@@ -1176,3 +1176,31 @@ aside .brand {
     gap: 3px;
   }
 }
+
+dialog.payment-popup {
+  width: min(400px, 92vw);
+  max-height: 92dvh;
+  margin: auto;
+  padding: clamp(16px, 4vw, 26px);
+  border: none;
+  border-radius: 24px;
+  background: var(--surface);
+  color: var(--ink);
+  text-align: center;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.payment-popup canvas {
+  display: block;
+  width: min(100%, 246px, max(180px, 36dvh));
+  height: auto;
+  margin: 14px auto;
+  border-radius: 14px;
+}
+.payment-popup p {color: var(--muted); font-size: 0.9rem}
+.payment-actions {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:8px}
+.payment-actions button {justify-content:center;padding:10px 6px;min-height:44px}
+@media (prefers-reduced-motion: no-preference) {
+  dialog.payment-popup[open] {animation: payment-in 190ms ease-out}
+  @keyframes payment-in {from {opacity:0;transform:translateY(10px) scale(.98)}}
+}
