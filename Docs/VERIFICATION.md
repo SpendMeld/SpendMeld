@@ -38,8 +38,6 @@ Two connected tests are skipped unless `LIVE_TEST=true` is defined. Use a fresh 
 
 ## GitHub Actions
 
-- `ci.yml` tests selected Node 22, 24 and 26 combinations against PostgreSQL 15 through 19, checks migration replay and schema output, and exercises local Compose with no initial environment file, including the optional recovery drill.
-- `mobile.yml` checks formatting, static analysis, the Flutter tests, the connected API contract and debug builds for Android and iOS Simulator. It uses a pinned Flutter revision and has no store signing credentials.
-- `security.yml` runs dependency auditing, image scanning and CodeQL for JavaScript and TypeScript. Dependabot covers npm, pub, Docker, Gradle and Actions. Review Dart and native dependency advisories separately.
+The [CI workflow](CI_CD_PIPELINE.md) combines tests, security and mobile builds. Database testing covers Node 22 with PostgreSQL 16 and the Node 26 Compose stack with PostgreSQL 19. Dependabot covers npm, pub, Docker, Gradle and Actions. Review Dart and native dependency advisories separately.
 
 Check actual workflow results in your repository. Test real Google and SMS provider callbacks, reverse proxy header handling, backups and restoration, and device-specific share sheets and app lifecycle events before promoting a release.

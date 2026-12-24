@@ -2,17 +2,21 @@
 
 Track personal spending, plan budgets and settle shared bills. Use the web app with PostgreSQL or run the Flutter app offline on Android and iOS.
 
-[![Latest release](https://img.shields.io/github/v/release/SpendMeld/SpendMeld)](https://github.com/SpendMeld/SpendMeld/releases)
-[![Download Android APK](https://img.shields.io/badge/Android-Get_APK-5145cc?style=for-the-badge)](https://github.com/SpendMeld/SpendMeld/releases/latest)
-[![iOS installation](https://img.shields.io/badge/iOS-Installation-24283d?style=for-the-badge)](Docs/MOBILE_BUILD_GUIDE.md)
+[![Latest release including previews](https://img.shields.io/github/v/release/SpendMeld/SpendMeld?include_prereleases&label=Latest%20build)](https://github.com/SpendMeld/SpendMeld/releases)
 
 ## Install SpendMeld
 
-- **Android 7.0+ (API 24)** — Open [Releases](https://github.com/SpendMeld/SpendMeld/releases), expand Assets and choose the signed `-android.apk` when published. Verify the [checksum](Docs/RELEASE_PROCESS.md), open the APK and allow installation from that source if prompted. The AAB is for Google Play.
-- **iOS 15+** — Use an official TestFlight invitation or App Store listing when announced. The App Store IPA is a submission package. For personal development, [run with Xcode](Docs/IOS.md).
+[![Download Android preview APK](https://img.shields.io/badge/Android-Preview_APK-5145cc?style=for-the-badge&logo=android&logoColor=white)](https://github.com/SpendMeld/SpendMeld/releases/download/v0.5.0-preview.1/SpendMeld-v0.5.0-preview.1-android.apk)
+[![Download iOS Simulator ZIP for Mac](https://img.shields.io/badge/iOS_Simulator-Mac_ZIP-24283d?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/SpendMeld/SpendMeld/releases/download/v0.5.0-preview.1/SpendMeld-v0.5.0-preview.1-ios-simulator.zip)
+[![iPhone setup with Xcode](https://img.shields.io/badge/iPhone-Xcode_setup-0066b3?style=for-the-badge)](Docs/IOS.md#install-on-an-iphone)
+
+**v0.5.0 preview 1 is for test data only.** [All releases](https://github.com/SpendMeld/SpendMeld/releases) · [SHA-256 checksums](https://github.com/SpendMeld/SpendMeld/releases/download/v0.5.0-preview.1/SHA256SUMS.txt) · [Verify downloads](Docs/RELEASE_PROCESS.md)
+
+- **Android 7.0+ (API 24)** — Download the APK, verify its checksum and open it. Allow installation from that source if prompted. The preview uses a separate app ID and temporary signing key. Uninstall it before replacing it. Uninstalling erases preview data.
+- **iOS 15+** — On a Mac, unzip the [Simulator build](Docs/IOS.md#try-the-simulator-build) and drag Runner.app onto an open Xcode Simulator. For a physical iPhone, [build and sign with Xcode](Docs/IOS.md#install-on-an-iphone). No public TestFlight or App Store link is available yet.
 - **Web** — Use a modern browser and your workspace URL. Self-hosting instructions follow below.
 
-If there are no published binaries, use the build instructions below. Start with the [user guide](Docs/USER_GUIDE.md), [screen map](Docs/APPLICATION_FLOW.md) or [documentation index](Docs/README.md).
+Start with the [user guide](Docs/USER_GUIDE.md), [screen map](Docs/APPLICATION_FLOW.md) or [documentation index](Docs/README.md).
 
 ## Run locally
 
@@ -58,7 +62,7 @@ Choose **Continue offline** for a private ledger. For shared online accounts, en
 | `deploy` and `scripts` | NGINX, PostgreSQL schema and operator tools |
 | `Docs` | [All guides](Docs/INDEX.md) |
 
-[Feature list](Docs/FEATURES.md) · [Contribute](Docs/CONTRIBUTING.md) · [Security](Docs/SECURITY.md) · [Test coverage](Docs/VERIFICATION.md)
+[Feature list](Docs/FEATURES.md) · [Contribute](Docs/CONTRIBUTING.md) · [Security](Docs/SECURITY.md) · [Test coverage](Docs/VERIFICATION.md) · [CI and Docker Hub](Docs/CI_CD_PIPELINE.md) · [Release signing](Docs/RELEASE_PROCESS.md)
 
 ## License
 

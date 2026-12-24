@@ -1,5 +1,13 @@
 # iOS and TestFlight
 
+## Try the simulator build
+
+On a Mac with Xcode and a compatible iOS Simulator runtime, download the `-ios-simulator.zip` from [Releases](https://github.com/SpendMeld/SpendMeld/releases). [Verify the digest](RELEASE_PROCESS.md), extract the ZIP, open Simulator and drag Runner.app onto the simulated device. Use a fresh simulator and synthetic data. This debug build can replace an existing simulator installation. It cannot run on an iPhone.
+
+## Install on an iPhone
+
+There is no public TestFlight invitation or App Store listing linked here yet. For a personal development build, connect your iPhone to your Mac, enable Developer Mode if prompted, configure signing as described below and select the phone as the Run destination in Xcode.
+
 Use macOS, Flutter 3.50.4 and Xcode. Start with [Flutter development](MOBILE.md). Verify available runtimes using `flutter doctor -v`.
 
 ```sh

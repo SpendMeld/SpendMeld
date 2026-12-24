@@ -1,5 +1,11 @@
 # Release runbook
 
+## Preview builds
+
+Include `[preview]` in the head commit message on a main push to request a public test build. First confirm the matching version across manifests and that the prerelease tag is unused. CI creates one `vX.Y.Z-preview.1` per version. Use a new version for a new preview. Ordinary main pushes run checks without creating releases.
+
+Preview assets include the APK, AAB, Xcode Simulator ZIP and SHA256SUMS.txt. The Android app uses a separate application identifier and a temporary key. Use test data only. Uninstall before replacing it, which erases local records. Never upload this AAB to a store. See [iOS instructions](IOS.md) for the simulator. Preview jobs receive no production signing credentials.
+
 ## Protect signing material first
 
 Create a GitHub Actions environment named **mobile-release**. Limit deployments to protected version tags, restrict tag creation to maintainers and require independent approval. Review the exact commit, workflow, Gradle and Xcode scripts before granting access. Use environment secrets for private values. Never put signing files, encoded values, passwords or real financial fixtures in Git, issues or logs. Base64 is a transport encoding. Keep a separate encrypted recovery copy of each long-lived key.
@@ -30,7 +36,7 @@ Android signing is mandatory. Follow [Play Store setup](PLAY_STORE.md). For Appl
 ## Promote a reviewed commit
 
 1. Update application/pubspec.yaml to a stable version with a fresh positive build number, for example 1.0.0+6. Match the root, API and web package versions, refresh package-lock.json and update the mobile license screen. Never reuse an uploaded build number.
-2. Merge through a PR. Check CI and Security on the intended commit, test installation and upgrades, confirm the configured API origin and perform the [device checklist](MOBILE_BUILD_GUIDE.md).
+2. Follow the repository’s main branch rules. Check the consolidated CI run on the intended commit, test installation and upgrades, confirm the configured API origin and perform the [device checklist](MOBILE_BUILD_GUIDE.md).
 3. On an updated main checkout use the following commands only when ready to distribute.
 
 ```sh
@@ -57,4 +63,4 @@ flowchart TD
 
 Expected assets are SpendMeld-v1.0.0-android.apk, SpendMeld-v1.0.0-android.aab, optional SpendMeld-v1.0.0-ios.ipa and SHA256SUMS.txt. Download all listed assets into a clean folder and run `sha256sum -c SHA256SUMS.txt` on Linux or `shasum -a 256 -c SHA256SUMS.txt` on macOS. For one file compare its digest with its line in the manifest. Obtain the manifest from the official release.
 
-Manual dispatch requires selecting an existing tag, not a branch. Retry transient failures using the failed jobs. Inspect any unpublished draft before retrying and never overwrite a published release. If App Store Connect has accepted a build, avoid uploading it again. Apple processing, beta tester access, privacy disclosures, export compliance and store review remain separate. Publish the approved invitation or listing in the README when available. For code fixes use a new version, build number and tag.
+For production dispatch, select an existing stable tag. A manual run on main only checks the build. Retry transient failures using the failed jobs. Inspect any unpublished draft before retrying and never overwrite a published release. If App Store Connect has accepted a build, avoid uploading it again. Apple processing, beta tester access, privacy disclosures, export compliance and store review remain separate. Publish the approved invitation or listing in the README when available. For code fixes use a new version, build number and tag.

@@ -1,25 +1,43 @@
-# Continuous integration
+# CI and publishing
+
+SpendMeld has [one automatic workflow](../.github/workflows/ci.yml) and [one manual Docker Hub workflow](../.github/workflows/dockerhub.yml). GitHub shows individual jobs inside a single run. Older workflow runs remain in Actions history.
 
 ```mermaid
 flowchart TD
-  PR[PR or push to main] --> Node[Node and PostgreSQL matrix]
-  PR --> Stack[Compose and browser flows]
-  PR --> Flutter[Locked Flutter dependencies]
-  PR --> Security[Audit, Trivy and CodeQL]
-  Flutter --> Linux[Format, analyze and test]
-  Flutter --> Mac[Xcode and CocoaPods]
-  Linux --> Connected[Connected API tests]
-  Connected --> Android[Android debug APK and lint]
-  Mac --> Apple[Simulator and unsigned device build]
-  Node --> Review[Review results]
-  Stack --> Review
-  Android --> Review
-  Apple --> Review
-  Security --> Review
+  Trigger[PR to main, main push, tag or manual run] --> Tests[API, database and browser tests]
+  Trigger --> Security[Audit, CodeQL and image scans]
+  Trigger --> Native[Flutter, Android and iOS]
+  Tests --> Gate{All checks passed?}
+  Security --> Gate
+  Native --> Gate
+  Gate -->|No| Stop[Block publication]
+  Gate -->|Ordinary change| Done[Checks complete]
+  Gate -->|Explicit preview on main| Preview[GitHub prerelease]
+  Gate -->|Validated stable tag| Sign[Protected mobile signing]
+  Sign --> Verify[Verify signatures, archives and checksums]
+  Verify --> Publish[GitHub Release]
 ```
 
-[CI](../.github/workflows/ci.yml) verifies TypeScript, migrations, schema, integration and backup recovery. The Compose job uses synthetic fixtures and saves Collect previews for five days. [Flutter](../.github/workflows/mobile.yml) runs on Linux and macOS. npm and pub caches reduce downloads. New commits cancel stale checks for the same ref. [Security](../.github/workflows/security.yml) also runs weekly.
+## What runs automatically
 
-PR checks do not require signing credentials. Review failed jobs at the first failing step. A cancelled sibling is unverified. Reproduce with [local development](LOCAL_DEVELOPMENT.md) and [mobile builds](MOBILE_BUILD_GUIDE.md). Tag releases call CI and Flutter again. Only the final publication job receives repository write access in [release.yml](../.github/workflows/release.yml).
+- The test job audits npm dependencies, runs lint, type checking, unit tests and compilation, then checks migration replay, application-role access, the schema snapshot and backup recovery with Node 22 and PostgreSQL 16.
+- Compose exercises the Node 26 and PostgreSQL 19 stack, browser interactions, offline behavior, mobile layouts and backup service. Inspect the synthetic Collect screenshots in run artifacts when diagnosing rendering changes.
+- Security scans the API, frontend, database and backup images in parallel with Trivy. CodeQL analyzes JavaScript and TypeScript. Only the analysis job has security event write access.
+- Linux checks Dart formatting, analyzer results, Flutter unit, widget and connected tests, debug APK and lint. Outside tag runs, a temporary key also exercises APK and AAB release builds. macOS checks CocoaPods and Xcode, builds for Simulator and validates the unsigned device build.
+- Updated PRs cancel superseded runs. A failed required job blocks distribution. Only the publish job can write repository contents. Signing secrets belong in the protected mobile-release environment. See the [release runbook](RELEASE_PROCESS.md).
 
-On pull requests the Linux runner also exercises the release APK and bundle scripts with a fresh two-day test identity. These outputs are checked and discarded. They never enter the release job. The signed distribution workflow uses the separate protected environment.
+Use **Actions → CI → Run workflow** on main for checks or select an existing stable tag for a release retry. GitHub Releases holds downloadable app files. GitHub Packages is unused.
+
+## Manual Docker Hub publishing
+
+1. Create repositories named `spendmeld-api` and `spendmeld-fe` in the Docker Hub account that will own the images. Create an access token with read and write access and no delete access.
+2. Create the **dockerhub** environment under GitHub repository settings. Restrict deployments to main and configure approval if needed. Add environment secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`. Use the account username as the namespace.
+3. Confirm CI passed on the intended main commit. Choose **Actions → Publish API and frontend to Docker Hub → Run workflow → main**. The workflow builds both Linux images from the repository root before logging in. It pushes only commit tags. It never updates a floating latest tag or deploys a container.
+4. Verify both tags in Docker Hub before deploying either image. If a push fails midway, one tag may already exist. Inspect both digests before retrying. Use the same full commit ID for both services.
+
+```sh
+docker pull "$DOCKERHUB_USERNAME/spendmeld-api:$(git rev-parse HEAD)"
+docker pull "$DOCKERHUB_USERNAME/spendmeld-fe:$(git rev-parse HEAD)"
+```
+
+To revoke access, revoke the Docker Hub token and remove the environment secret. Routine pushes and release tags never start this workflow.
