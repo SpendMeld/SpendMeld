@@ -66,7 +66,7 @@ Generate a statement for a month or year on the device. The browser downloads th
 
 **UPI collection.** Enter the exact payment address from the banking app. If starting with a UPI number, supply the linked UPI ID as well. The payer uses a compatible payment app. Check the account name and confirm receipt in the bank app. SpendMeld cannot verify a payment or transfer funds.
 
-**Card locker.** Protect up to 60 local card references with a separate passphrase. Store issuer, network and the final four digits. Lock manually, on exit, when the app is hidden or after the short timeout. Full numbers, CVVs and PINs are excluded. Card references stay outside both backup formats.
+**Card locker.** Keep up to 60 entries with a separate passphrase. Choose a last-four reference or optionally save your own cardholder name, full number, expiry and CVV on a trusted personal device. Details stay masked until you confirm the passphrase. See [risks and controls](SECURITY.md) before enabling full details. Never enter a PIN. SpendMeld excludes the locker from reports and backups.
 
 ## Sign-in and privacy
 

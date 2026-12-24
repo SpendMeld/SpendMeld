@@ -134,6 +134,7 @@ class _FieldsState extends State<_Fields> {
                     : TextFormField(
                         initialValue: f.value,
                         obscureText: f.secret,
+                        enableIMEPersonalizedLearning: !f.secret,
                         autocorrect: false,
                         enableSuggestions: !f.secret,
                         maxLength: f.max,

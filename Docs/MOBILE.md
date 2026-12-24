@@ -43,7 +43,7 @@ This source uses `com.spendmeld.app` on both platforms, separate from the earlie
 1. Keep the old app installed. Unlock its offline book. Choose **Account settings → Encrypted backup** and save the `.outlay` file outside the app. Retain the original passphrase.
 2. In Flutter, before creating a vault, choose **Restore encrypted backup**. Select the file and unlock it. An existing vault cannot be overwritten.
 3. Check multiple currencies, balances, recurring items, groups and a statement before retiring the old installation. Then choose **More → Export encrypted ledger** and store a new copy securely.
-4. Card references are intentionally separate. Re-enter any needed last-four references. For an online account, sign in to the same server to see the server records.
+4. Card references are intentionally separate. Re-enter any needed cards on your own device. Prefer last-four references. For an online account, sign in to the same server to see the server records.
 
 There is no automatic synchronization between offline storage and the server. Mobile exports leave the app via the platform share sheet. Only the encrypted ledger can be restored as a vault. Excel, CSV and PDF files contain readable financial data.
 
