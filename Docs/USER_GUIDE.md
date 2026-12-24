@@ -3,12 +3,32 @@
 1. Create an offline vault with a unique passphrase of 12–128 characters or sign in to a trusted workspace. Check the currency before adding a record.
 2. In Overview add ₹10,000 of income. Add ₹400 of groceries under Food. With no other entries your net savings should read ₹9,600. Open Calendar and inspect the purchase date.
 3. Set a Food limit of ₹2,000 for the same month. You should have ₹1,600 left. If the totals differ, check the period, shared expenses and currency.
-4. In Groups create a two-person group. Add a person offline or invite a member online. Record a ₹600 bill paid by you, split equally. The other person owes ₹300. Only record a repayment after money moves. Online recipients must confirm.
+4. In Split bills create a two-person group. Add a person offline or invite a member online. Record a ₹600 bill paid by you, split equally. The other person owes ₹300. Only record a repayment after money moves. Online recipients must confirm.
 5. To request that amount open Collect on web or More → Receive via UPI on mobile. Copy your exact ID from your payment app and check the recipient name. Set ₹300 and omit sensitive notes. Generate the QR and check the amount. Use Download QR to choose a file, Share QR to send it or Copy UPI ID to paste just the address. On browsers without file sharing, share the downloaded file manually.
 6. Verify the credit with your bank. Close the popup. A QR never creates income or clears the group balance automatically.
 7. Open Reports and select the month for a statement. Export an encrypted vault separately before moving devices. Test recovery on a spare device before deleting the original. Lock the app when finished.
 
 [Find a screen](FEATURE_GUIDE.md) · [Resolve a problem](TROUBLESHOOTING.md)
+
+## Invite a friend to split bills
+
+An offline group lives on one device. Your friend cannot connect to it by installing the app alone. To work together, both people need individual accounts on the same reachable SpendMeld server. For a phone use its trusted HTTPS origin. A localhost address points back to the device using it.
+
+1. On mobile open **Settings → Switch workspace**, turn on **Use remote database**, connect and sign in. Switching leaves existing offline bills on the device.
+2. Choose the currency, open **Split bills** and create a group in that workspace.
+3. As owner, open **Invite → Share via WhatsApp or Messages → Share invite**. Choose an installed messaging app. On web, choose **Invite → Generate code** and share or copy the invitation.
+4. Your friend signs in at the same origin, selects the same currency and opens **Split bills → Join by code** on mobile or **Join** on web. Enter just the code.
+5. Refresh the group. Each code works once for 24 hours. Generating another invalidates the previous code. Revoke unused codes and share privately because joining exposes the group history.
+
+## Profile and passwords
+
+Open the mobile profile icon or **Account settings** on web. Edit your display name, choose a ledger currency, switch appearance and manage access. Connected accounts also have phone, sign-out and deletion options. Only authorized administrators see server backups.
+
+Choose **Change vault passphrase** offline, **Change account password** for email login or **Change card password** for this device’s locker. Enter the current secret, then enter a different 12–128 character password twice. An online password change ends other sessions. Google and phone sign-in use their providers. A local vault change locks the book. Unlock with the new passphrase and export a fresh encrypted backup. Older exports still need the previous passphrase. Forgotten local passwords cannot be recovered.
+
+## Collect by bank transfer
+
+Choose **More → Bank transfer card** on mobile or **Collect → Bank transfer card** on web. Enter the account holder, bank, account number twice, IFSC and account type. Review the entire number, including leading zeros. The form checks format and matching entries. It cannot verify account ownership. Export a PNG or PDF using the mobile share sheet or browser download buttons. These readable files contain the full number. Send them privately. The form does not save a payment method, move funds or reconcile a bill.
 
 ## Collect on the web
 
@@ -24,4 +44,4 @@ Open **Cards** on web or **More → Card locker** on mobile. Choose a separate p
 
 For your own card on a trusted personal device, choose **Full card** under Storage on web or use the **Full card** button on mobile. Enter issuer, network, cardholder name, full number, MM/YY expiry and the three or four digit CVV. Saving the number with the CVV raises the risk if your device is compromised. Never enter a PIN. Validation checks format and number checksum only. It cannot verify ownership or whether the card is active.
 
-Only the ending is displayed after saving. Choose **Show details**, enter the locker passphrase again and reveal for up to 15 seconds. Choose **Hide details** sooner or lock the entire locker. Remove a record to delete it. For a replacement card save a new record and remove the old one. The locker has no server sync or passphrase reset and is excluded from SpendMeld reports and backups. Clear the locker before giving away a device.
+Only the ending is displayed after saving. Choose **Show details**, enter the locker passphrase again and reveal for up to 15 seconds. Choose **Hide details** sooner or lock the entire locker. Remove a record to delete it. For a replacement card save a new record and remove the old one. The locker has no server sync or forgotten-password recovery and is excluded from SpendMeld reports and backups. Clear the locker before giving away a device.

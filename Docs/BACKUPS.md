@@ -2,7 +2,7 @@
 
 **Automatic backups start off.** The setting applies to the entire SpendMeld PostgreSQL database, including all members and currencies. A server worker runs independently of the browser. The first suggested time is **02:00 Asia/Kolkata** each day. You can change it before saving.
 
-If you use only an offline phone, open **More → Export encrypted ledger**. Save the `.outlay` file somewhere safe and keep its passphrase separately. Choose **Restore encrypted backup** on a device without a vault. Server cron cannot reach a device vault. Neither backup method copies local card references.
+If you use only an offline phone, open **Settings → Export encrypted ledger**. Save the `.outlay` file somewhere safe and keep its passphrase separately. Choose **Restore encrypted backup** on a device without a vault. Server cron cannot reach a device vault. Neither backup method copies local card references.
 
 ## 1. Prepare the server once
 

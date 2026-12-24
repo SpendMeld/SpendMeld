@@ -7,6 +7,8 @@ The public base path is /api. Set X-Currency to an uppercase supported ISO code 
 | GET /options | none | Enabled authentication methods and public workspace flags |
 | POST /phone/start | phone | Start SMS verification |
 | POST /phone/verify | challenge, code, optional name | Create or resume a verified account and issue a session |
+| POST /account/profile | name | Update the authenticated display name, up to 40 characters |
+| POST /account/password | current, next | Verify current email password, change it and end other sessions. Five attempts per ten minutes |
 | POST /account/phone/start | phone | Start linking a number in a recent primary session |
 | POST /account/phone/verify | challenge, code | Link a verified number to the same session owner |
 | DELETE /account/phone | empty object | Unlink a number and revoke phone sessions |

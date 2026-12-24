@@ -21,7 +21,7 @@ In VS Code, install the Flutter and Dart extensions, open **application** as the
 
 ## Pick a workspace
 
-**Offline** is the default. Choose **Continue offline**, enter a name and create a 12–128 character passphrase. Add an entry and reopen the app in airplane mode. Encryption and reports run on the device. People added to an offline group are labels in this ledger. Export a backup before clearing app data. The passphrase cannot be reset.
+**Offline** is the default. Choose **Continue offline**, enter a name and create a 12–128 character passphrase. Add an entry and reopen the app in airplane mode. Encryption and reports run on the device. People added to an offline group are labels in this ledger. Export a backup before clearing app data. Change a known passphrase in Settings. A lost passphrase cannot be recovered.
 
 **Connected** uses the API and requires connectivity. Start `docker compose up` from the repository root in a separate terminal for a local server. Switch on **Use remote database**, check the server address, tap **Connect** and use an available sign-in method. The word “remote” means that the API manages this book, even when the API is on your own laptop. Use the website origin without `/api`.
 
@@ -32,7 +32,7 @@ In VS Code, install the Flutter and Dart extensions, open **application** as the
 | USB Android phone | Run `adb reverse tcp:8080 tcp:8080`, then use `http://127.0.0.1:8080` |
 | Physical iPhone or remote tester | Your trusted, reachable HTTPS deployment |
 
-To use another default, run `flutter run --dart-define=API_URL=https://money.example.com`. Only use public configuration in Dart defines. Release builds require HTTPS. Do not type database credentials into the app. The server address and sign-in session are kept in memory. The lock icon clears the session locally. **More → Sign out of this device** revokes the server session.
+To use another default, run `flutter run --dart-define=API_URL=https://money.example.com`. Only use public configuration in Dart defines. Release builds require HTTPS. Do not type database credentials into the app. The server address and sign-in session are kept in memory. The lock icon clears the session locally. **Settings → Sign out of this device** revokes the server session.
 
 The demo phone range accepts `+12025550123`. Read its six digits on the development computer at [localhost:8025](http://localhost:8025). Real SMS and Google are configured on the server. For Google, open the sign-in page in the system browser, complete the flow and paste the one-time code into the app. Use an HTTPS test origin accessible from the device for OAuth.
 
@@ -42,7 +42,7 @@ This source uses `com.spendmeld.app` on both platforms, separate from the earlie
 
 1. Keep the old app installed. Unlock its offline book. Choose **Account settings → Encrypted backup** and save the `.outlay` file outside the app. Retain the original passphrase.
 2. In Flutter, before creating a vault, choose **Restore encrypted backup**. Select the file and unlock it. An existing vault cannot be overwritten.
-3. Check multiple currencies, balances, recurring items, groups and a statement before retiring the old installation. Then choose **More → Export encrypted ledger** and store a new copy securely.
+3. Check multiple currencies, balances, recurring items, groups and a statement before retiring the old installation. Then choose **Settings → Export encrypted ledger** and store a new copy securely.
 4. Card references are intentionally separate. Re-enter any needed cards on your own device. Prefer last-four references. For an online account, sign in to the same server to see the server records.
 
 There is no automatic synchronization between offline storage and the server. Mobile exports leave the app via the platform share sheet. Only the encrypted ledger can be restored as a vault. Excel, CSV and PDF files contain readable financial data.

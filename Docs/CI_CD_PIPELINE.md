@@ -1,32 +1,44 @@
 # CI and publishing
 
-SpendMeld has [one automatic workflow](../.github/workflows/ci.yml) and [one manual Docker Hub workflow](../.github/workflows/dockerhub.yml). GitHub shows individual jobs inside a single run. Older workflow runs remain in Actions history.
+Automatic jobs follow the changed paths. [Application CI](../.github/workflows/ci.yml), [website deployment](../.github/workflows/website-deploy.yml) and [manual Docker Hub publishing](../.github/workflows/dockerhub.yml) are separate. GitHub keeps older runs in Actions history.
+
+| Changes on main | What runs |
+| --- | --- |
+| `website/**` | Upload the static site, then deploy that artifact to GitHub Pages |
+| `application/**` | Flutter checks, Android, iOS and a GitHub prerelease |
+| `apps/api/**` | API checks, database tests, CodeQL and API, database and backup image scans |
+| `apps/web/**` | Frontend checks, browser tests, CodeQL and frontend image scan |
+| Root npm manifests, lockfile, Compose and shared Node configuration | Both Node workspaces |
+| `Docs/**` or README only | No automatic workflow |
+| Stable version tag | Full CI and protected production release process |
+
+Changes spanning multiple folders select the union of their jobs. The web client imports `apps/api/src/contracts.ts` and `money.ts`, so either shared file selects both workspaces. For other scripts, deployment files and Flutter tooling see the [path rules](../.github/ci/changes.py). CI configuration edits run routing tests. Pull requests to main run applicable checks without publishing. The website deploys only on pushes to main that change the site or a manual main dispatch.
 
 ```mermaid
 flowchart TD
-  Trigger[PR to main, main push, tag or manual run] --> Tests[API, database and browser tests]
-  Trigger --> Security[Audit, CodeQL and image scans]
-  Trigger --> Native[Flutter, Android and iOS]
-  Tests --> Gate{All checks passed?}
-  Security --> Gate
+  P[Push to main] --> Site{Website changed?}
+  Site -->|Yes| Pages[Upload then deploy Pages]
+  P --> Paths{CI paths changed?}
+  Paths -->|Yes| Select[Detect affected components]
+  Select -->|API| API[API and PostgreSQL]
+  Select -->|Frontend| Web[Frontend and browser tests]
+  Select -->|Mobile| Native[Android and iOS]
+  API --> Security[Selected image scans and CodeQL]
+  Web --> Security
+  Security --> Gate{Application changed and selected jobs passed?}
   Native --> Gate
-  Gate -->|No| Stop[Block publication]
-  Gate -->|Ordinary change| Done[Checks complete]
-  Gate -->|Main push touching application/| Preview[GitHub prerelease]
-  Gate -->|Validated stable tag| Sign[Protected mobile signing]
-  Sign --> Verify[Verify signatures, archives and checksums]
-  Verify --> Publish[GitHub Release]
+  Gate -->|Yes| Release[GitHub prerelease]
 ```
 
-## What runs automatically
+## What CI verifies
 
-- The test job audits npm dependencies, runs lint, type checking, unit tests and compilation, then checks migration replay, application-role access, the schema snapshot and backup recovery with Node 22 and PostgreSQL 16.
-- Compose exercises the Node 26 and PostgreSQL 19 stack, browser interactions, offline behavior, mobile layouts and backup service. Inspect the synthetic Collect screenshots in run artifacts when diagnosing rendering changes.
-- Security scans the API, frontend, database and backup images in parallel with Trivy. CodeQL analyzes JavaScript and TypeScript. Only the analysis job has security event write access.
-- Linux checks Dart formatting, analyzer results, Flutter unit, widget and connected tests, debug APK and lint. Outside tag runs, a temporary key also exercises APK and AAB release builds. macOS checks CocoaPods and Xcode, builds for Simulator and validates the unsigned device build.
-- Updated PRs cancel superseded runs. Each push to main has an independent run so queued mobile changes are retained. A failed required job blocks distribution. Only the publish job can write repository contents. Signing secrets belong in the protected mobile-release environment. See the [release runbook](RELEASE_PROCESS.md).
+The API job checks Node 22 and PostgreSQL 16, credentials, migration replay, schema output and backup recovery. Frontend tests use Compose with Node 26 and PostgreSQL 19 as a browser fixture. The container backup drill runs when both Node workspaces are selected. Each selected workspace runs npm audit, lint, type checking and a build. Trivy scans the affected containers.
 
-Use **Actions → CI → Run workflow** on main for checks or select an existing stable tag for a release retry. GitHub Releases holds downloadable app files. GitHub Packages is unused.
+Mobile checks include Dart formatting, static analysis, Flutter unit, widget and connected tests, Android lint and package builds, CocoaPods, Xcode, Simulator and unsigned iPhone validation. The connected tests start the API and database as fixtures without building the web image. They do not run a separate backend pipeline.
+
+Each push to main has an independent run. Updated pull requests cancel superseded checks. A failed selected job blocks app publication. Only the release job has repository contents write access. Keep signing secrets in the protected mobile-release environment. See the [release runbook](RELEASE_PROCESS.md).
+
+Use **Actions → CI → Run workflow** on main to check all application components without publishing, or select an existing stable tag for a release retry. Test path selection locally with `python3 -B -m unittest discover -s .github/ci`.
 
 ## Manual Docker Hub publishing
 
