@@ -71,19 +71,31 @@
                 <linearGradient id="face" x2=".6" y2="1">
                   <stop stop-color="#a794ff"/><stop offset=".65" stop-color="#6551de"/><stop offset="1" stop-color="#4835b7"/>
                 </linearGradient>
-                <g id="rupee">
+                <g id="coin-base">
                   <circle cx="85" cy="86" r="69" fill="url(#edge)"/>
                   <circle cx="85" cy="86" r="65" fill="none" stroke="#211560" stroke-width="8" opacity=".32" stroke-dasharray="1.6 4"/>
                   <circle cx="76" cy="76" r="69" fill="url(#rim)" stroke="#fff" stroke-width="1.4"/>
                   <circle cx="76" cy="76" r="60" fill="url(#face)" stroke="#5944cb" stroke-width="2"/>
                   <circle cx="76" cy="76" r="54" stroke="#fff" stroke-opacity=".5" fill="none" stroke-dasharray="1.7 4.2" stroke-width="2"/>
+                </g>
+                <g id="rupee">
+                  <use href="#coin-base"/>
                   <path d="M49 39h61l-6 10H90q4 4 5 10h15l-6 10h-9q-3 18-25 20l29 28H81L50 86v-7h12q16 0 19-10H45l6-10h30q-3-10-19-10H43z"/>
                 </g>
               </defs>
               <use href="#rupee" fill="#fff"/>
             </svg>
             <svg class="coin coin-mint" viewBox="0 0 160 160" focusable="false">
-              <use href="#rupee" fill="#fff"/>
+              <use href="#coin-base"/>
+              <text x="76" y="108" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-weight="bold" font-size="92">$</text>
+            </svg>
+            <svg class="coin coin-gold" viewBox="0 0 160 160" focusable="false">
+              <use href="#coin-base"/>
+              <text x="76" y="108" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-weight="bold" font-size="92">€</text>
+            </svg>
+            <svg class="coin coin-blue" viewBox="0 0 160 160" focusable="false">
+              <use href="#coin-base"/>
+              <text x="76" y="108" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-weight="bold" font-size="92">£</text>
             </svg>
             <span class="gleam"></span>
           </div>

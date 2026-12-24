@@ -309,7 +309,7 @@ h1, h2, h3, p { margin-top: 0; }
   .motion-ready .reveal { opacity: 1; transform: none; }
 }
 
-/* Two lightweight coin faces share the same engraved artwork. */
+/* Currency coins share the same engraved artwork. */
 .coin-field {
   position: absolute;
   inset: -10% -5%;
@@ -333,16 +333,38 @@ h1, h2, h3, p { margin-top: 0; }
   background: var(--purple);
   clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
 }
+.coin-gold {
+  top: 0; right: 28%; width: clamp(56px, 6vw, 88px);
+  filter: hue-rotate(145deg) brightness(1.45);
+  transform: rotate(14deg) scaleX(.9);
+}
+.coin-blue {
+  bottom: 1%; left: 24%; width: clamp(62px, 7vw, 98px);
+  filter: hue-rotate(-40deg) brightness(1.2);
+  transform: rotate(-12deg) scaleX(.9);
+}
 .gleam { top: 9%; right: 19%; }
 @media (prefers-reduced-motion: no-preference) {
-  .coin-field { --progress: 0; }
+  .hero-art { --progress: 0; }
+  .dashboard-window {
+    rotate: y calc(var(--progress) * 16deg);
+    translate: 0 calc(var(--progress) * -24px);
+  }
+  .coin-gold {
+    transform: perspective(420px) translate3d(calc(var(--progress) * 65%), calc(var(--progress) * -55%), 0)
+      rotateY(calc(-25deg + var(--progress) * 105deg)) rotate(calc(14deg - var(--progress) * 80deg));
+  }
+  .coin-blue {
+    transform: perspective(420px) translate3d(calc(var(--progress) * -68%), calc(var(--progress) * 34%), 0)
+      rotateY(calc(20deg - var(--progress) * 110deg)) rotate(calc(-12deg + var(--progress) * 72deg));
+  }
   .coin-violet {
     transform: translate3d(calc(var(--progress) * 80%), calc(var(--progress) * -48%), 0)
-      rotate(calc(-22deg + var(--progress) * 130deg)) scaleX(.87);
+      perspective(500px) rotateY(calc(-26deg + var(--progress) * 120deg)) rotate(calc(-22deg + var(--progress) * 80deg));
   }
   .coin-mint {
     transform: translate3d(calc(var(--progress) * -70%), calc(var(--progress) * 60%), 0)
-      rotate(calc(24deg - var(--progress) * 165deg)) scaleX(.86);
+      perspective(500px) rotateY(calc(27deg - var(--progress) * 125deg)) rotate(calc(24deg - var(--progress) * 85deg));
   }
   .gleam { transform: rotate(calc(var(--progress) * 180deg)); }
 }
@@ -431,6 +453,8 @@ h1, h2, h3, p { margin-top: 0; }
   .hero-art { margin-top: 80px; margin-bottom: 32px; }
   .coin-violet { top: -6%; left: 7%; width: 86px; }
   .coin-mint { bottom: -2%; right: 5%; width: 74px; }
+  .coin-gold { top: -3%; right: 32%; }
+  .coin-blue { bottom: 0; left: 19%; }
   .gleam { top: 0; height: 27px; width: 20px; }
 }
 

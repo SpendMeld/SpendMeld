@@ -45,7 +45,9 @@ if ("IntersectionObserver" in window) {
     frame = 0;
     const { top, height } = field.getBoundingClientRect();
     const progress = Math.min(1, Math.max(0, (innerHeight - top) / (innerHeight + height)));
-    field.style.setProperty("--progress", (progress - 0.44).toFixed(4));
+    const offset = (progress - 0.44).toFixed(4);
+    field.style.setProperty("--progress", offset);
+    field.parentElement.style.setProperty("--progress", offset);
   }
   function schedule() {
     if (!frame) frame = requestAnimationFrame(paint);
