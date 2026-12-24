@@ -13,6 +13,24 @@ import UIKit
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     guard let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "SpendMeldQr") else { return }
+    FlutterMethodChannel(name: "com.spendmeld.app/locker", binaryMessenger: registrar.messenger())
+      .setMethodCallHandler { call, result in
+        guard call.method == "protect", let name = call.arguments as? String,
+              name.range(of: #"^cards-[a-f0-9]{64}\.bin\.tmp$"#, options: .regularExpression) != nil,
+              let root = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+        else { result(FlutterMethodNotImplemented); return }
+        do {
+          var file = root.appendingPathComponent(name)
+          var flags = URLResourceValues()
+          flags.isExcludedFromBackup = true
+          try file.setResourceValues(flags)
+          try FileManager.default.setAttributes([.protectionKey: FileProtectionType.complete],
+                                                ofItemAtPath: file.path)
+          result(nil)
+        } catch {
+          result(FlutterError(code: "protect", message: "Cannot protect locker", details: nil))
+        }
+      }
     let exporter = QrExporter()
     FlutterMethodChannel(name: "com.spendmeld.app/qr", binaryMessenger: registrar.messenger())
       .setMethodCallHandler { call, result in exporter.handle(call, result) }

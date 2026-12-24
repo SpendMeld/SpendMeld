@@ -192,7 +192,30 @@ export function Payments({ user }: { user: User }) {
 }
 
 const networks = ["Visa", "Mastercard", "RuPay", "American Express", "Discover", "Other"] as const;
+function validPan(number: string) {
+  let sum = 0;
+  for (const [i, digit] of [...number].reverse().entries()) {
+    const n = Number(digit) * (i % 2 ? 2 : 1);
+    sum += n > 9 ? n - 9 : n;
+  }
+  return sum % 10 === 0 && !/^(.)\1+$/.test(number);
+}
+const details = z.strictObject({
+  holder: z
+    .string()
+    .trim()
+    .min(1)
+    .max(80)
+    .regex(/^[^\p{Cc}\p{Cf}]+$/u),
+  number: z
+    .string()
+    .regex(/^\d{12,19}$/)
+    .refine(validPan),
+  expiry: z.string().regex(/^(0[1-9]|1[0-2])\/\d{2}$/),
+  cvv: z.string().regex(/^\d{3,4}$/),
+});
 const card = z.strictObject({
+  details: details.optional(),
   issuer: z
     .string()
     .trim()
@@ -211,14 +234,73 @@ export async function eraseCards(id: string) {
     box = await current(slot);
   if (box) await commit(box.iv, undefined, slot);
 }
+function RevealCard({ index, box }: { index: number; box: Vault["box"] }) {
+  const [prompt, ask] = useState(false);
+  const [value, show] = useState<z.infer<typeof details>>();
+  const version = useRef(0);
+  const hide = useCallback(() => {
+    version.current++;
+    ask(false);
+    show(undefined);
+  }, []);
+  useEffect(() => {
+    const timer = value ? setTimeout(hide, 15000) : undefined;
+    return () => {
+      clearTimeout(timer);
+      version.current++;
+    };
+  }, [value, hide]);
+  if (value)
+    return (
+      <div style={{ overflowWrap: "anywhere", userSelect: "none" }}>
+        <p>{value.holder}</p>
+        <strong>{value.number.replace(/(.{4})(?=.)/g, "$1 ")}</strong>
+        <p>
+          Expires {value.expiry} · CVV {value.cvv}
+        </p>
+        <button type="button" onClick={hide}>
+          Hide details
+        </button>
+      </div>
+    );
+  if (!prompt)
+    return (
+      <button type="button" onClick={() => ask(true)}>
+        Show details
+      </button>
+    );
+  return (
+    <>
+      <Form
+        action="Reveal for 15 seconds"
+        submit={async (d) => {
+          const token = version.current;
+          const verified = await unlock(String(d.get("verify")), box, (x) => cards.parse(x));
+          if (token === version.current && !document.hidden) show(verified.state[index]?.details);
+        }}
+      >
+        <label>
+          Confirm locker passphrase
+          <input name="verify" type="password" autoComplete="off" required maxLength={128} />
+        </label>
+      </Form>
+      <button type="button" onClick={hide}>
+        Cancel
+      </button>
+    </>
+  );
+}
+
 export function Locker({ user }: { user: User }) {
   const slot = cardSlot(user.id);
+  const [full, chooseFull] = useState(false);
   const [open, set] = useState<Vault>(),
     [exists, found] = useState<boolean>(),
     [error, fail] = useState("");
   const counter = useRef(0);
   const close = useCallback(() => {
     counter.current++;
+    chooseFull(false);
     set(undefined);
   }, []);
   useEffect(() => {
@@ -265,11 +347,8 @@ export function Locker({ user }: { user: User }) {
         <div className="vault-mark">
           <ShieldCheck />
         </div>
-        <h2>Private card references</h2>
-        <p>
-          Save the issuer, network and last four digits only. Never enter a full number, PIN or security
-          code.
-        </p>
+        <h2>Private card locker</h2>
+        <p>Keep just the last four digits or save your own card locally. Never enter a PIN.</p>
         {!open && exists !== undefined && (
           <Form action={exists ? "Unlock cards" : "Create card lock"} submit={enter}>
             <label>
@@ -302,13 +381,24 @@ export function Locker({ user }: { user: User }) {
         {open && (
           <Form
             key={open.box.iv}
-            action="Save card reference"
+            action={full ? "Save full card" : "Save card reference"}
             submit={async (d) => {
-              const result = card.safeParse(Object.fromEntries(d));
+              const { issuer, network, digits, ...fields } = Object.fromEntries(d);
+              const number = String(fields.number ?? "").replace(/[ -]/g, "");
+              const result = card.safeParse(
+                full
+                  ? { issuer, network, digits: number.slice(-4), details: { ...fields, number } }
+                  : { issuer, network, digits },
+              );
               if (!result.success)
-                throw Error("Use letters for the issuer and exactly four digits for the ending.");
+                throw Error(
+                  full
+                    ? "Check the issuer, name, card number, MM/YY expiry and 3 or 4 digit CVV."
+                    : "Use letters for the issuer and exactly four digits for the ending.",
+                );
               if (open.state.length >= 60) throw Error("Remove a card to make space.");
               await write([...open.state, result.data]);
+              chooseFull(false);
             }}
           >
             <label>
@@ -324,17 +414,66 @@ export function Locker({ user }: { user: User }) {
               </select>
             </label>
             <label>
-              Last four digits
-              <input
-                required
-                name="digits"
-                inputMode="numeric"
-                autoComplete="off"
-                minLength={4}
-                maxLength={4}
-                pattern="[0-9]{4}"
-              />
+              Storage
+              <select
+                aria-label="Storage"
+                value={full ? "full" : "ending"}
+                onChange={(e) => chooseFull(e.target.value === "full")}
+              >
+                <option value="ending">Last four only</option>
+                <option value="full">Full card</option>
+              </select>
             </label>
+            {full ? (
+              <fieldset>
+                <legend>Personal device only</legend>
+                <p>Saving a CVV with the number increases risk. Use only on a trusted private device.</p>
+                <label>
+                  Cardholder name
+                  <input required name="holder" maxLength={80} autoComplete="off" spellCheck={false} />
+                </label>
+                <label>
+                  Card number
+                  <input
+                    required
+                    name="number"
+                    type="password"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    maxLength={23}
+                  />
+                </label>
+                <label>
+                  Expiry (MM/YY)
+                  <input required name="expiry" placeholder="MM/YY" autoComplete="off" maxLength={5} />
+                </label>
+                <label>
+                  CVV
+                  <input
+                    required
+                    name="cvv"
+                    type="password"
+                    autoComplete="off"
+                    inputMode="numeric"
+                    maxLength={4}
+                    minLength={3}
+                  />
+                </label>
+              </fieldset>
+            ) : (
+              <label>
+                Last four digits
+                <input
+                  required
+                  name="digits"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  minLength={4}
+                  maxLength={4}
+                  pattern="[0-9]{4}"
+                />
+              </label>
+            )}
           </Form>
         )}
         {error && <p role="alert">{error}</p>}
@@ -350,13 +489,14 @@ export function Locker({ user }: { user: User }) {
           )}
         </div>
         {open?.state.map((c, i) => (
-          <div key={c.issuer + c.network + c.digits + String(i)} className="plastic">
+          <div key={open.box.iv + String(i)} className="plastic">
             <div className="line">
               <b>{c.issuer}</b>
               <span>{c.network}</span>
             </div>
             <CreditCard />
             <h2>•••• •••• •••• {c.digits}</h2>
+            {c.details && <RevealCard index={i} box={open.box} />}
             <button
               type="button"
               onClick={() => {

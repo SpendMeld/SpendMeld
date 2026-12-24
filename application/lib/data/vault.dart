@@ -4,6 +4,7 @@ import 'dart:isolate';
 import 'dart:math';
 
 import 'package:cryptography/cryptography.dart';
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:path_provider/path_provider.dart';
 
 import 'money.dart';
@@ -136,6 +137,15 @@ class Vault {
     }
     final temp = File('${file.path}.tmp');
     await temp.writeAsString(encoded, flush: true);
+    if (Platform.isIOS && format == 'cards-1') {
+      try {
+        await const MethodChannel('com.spendmeld.app/locker')
+            .invokeMethod<void>('protect', temp.uri.pathSegments.last);
+      } catch (_) {
+        await temp.delete();
+        rethrow;
+      }
+    }
     await temp.rename(file.path);
     state = next;
   }

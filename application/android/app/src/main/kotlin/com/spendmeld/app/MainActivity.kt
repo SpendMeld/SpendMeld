@@ -1,6 +1,7 @@
 package com.spendmeld.app
 
 import android.content.Intent
+import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -11,6 +12,16 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.spendmeld.app/locker")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "secure") {
+                    result.notImplemented()
+                } else {
+                    val flag = WindowManager.LayoutParams.FLAG_SECURE
+                    if (call.arguments == true) window.addFlags(flag) else window.clearFlags(flag)
+                    result.success(null)
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.spendmeld.app/qr")
             .setMethodCallHandler { call, result ->
                 val bytes = call.arguments as? ByteArray

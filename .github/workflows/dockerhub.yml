@@ -1,0 +1,38 @@
+name: Publish API and frontend to Docker Hub
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: dockerhub
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: dockerhub
+    timeout-minutes: 25
+    env:
+      HUB: ${{ secrets.DOCKERHUB_USERNAME }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Build both images before publishing
+        run: |
+          set -euo pipefail
+          : "${HUB:?Set DOCKERHUB_USERNAME}"
+          docker build --pull -f apps/api/Dockerfile -t "$HUB/spendmeld-api:$GITHUB_SHA" .
+          docker build --pull -f apps/web/Dockerfile -t "$HUB/spendmeld-fe:$GITHUB_SHA" .
+      - name: Push commit tags
+        env:
+          TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          export DOCKER_CONFIG=$(mktemp -d)
+          trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+          printf %s "${TOKEN:?Set DOCKERHUB_TOKEN}" | docker login -u "$HUB" --password-stdin
+          unset TOKEN
+          for image in spendmeld-api spendmeld-fe; do
+            docker push "$HUB/$image:$GITHUB_SHA"
+          done

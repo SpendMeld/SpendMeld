@@ -5,9 +5,9 @@ function PrivateTools() {
   return (
     <p>
       UPI details are used on this device to draw your QR. Sharing the image discloses the encoded
-      payment details. Encrypted card references are local to this installation and excluded from reports
-      and backups. Clear the card lock on each device before removing your account. SpendMeld never asks
-      for payment PINs or full card numbers.
+      payment details. Encrypted card details are local to this installation and excluded from reports
+      and SpendMeld backups. Full card mode stores the holder, number, expiry and CVV only in your
+      personal device locker. Clear it on each device before removing your account. Never enter a PIN.
     </p>
   );
 }
@@ -48,10 +48,10 @@ export function Privacy() {
       </p>
       <p>
         With Google sign-in, Google provides a verified email, name and account identifier. The mobile
-        client uses the server you choose for this session. Members can see their group’s history, balances,
-        member names and participant identifiers. Anyone with a valid invite can join. Personal entries
-        stay outside the group. There is no advertising SDK or bank connection. Any report you share
-        leaves the service under your control.
+        client uses the server you choose for this session. Members can see their group’s history,
+        balances, member names and participant identifiers. Anyone with a valid invite can join. Personal
+        entries stay outside the group. There is no advertising SDK or bank connection. Any report you
+        share leaves the service under your control.
       </p>
       <p>
         Records stay on the server until deletion. Voiding keeps a historical row. To remove your

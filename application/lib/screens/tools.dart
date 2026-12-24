@@ -18,7 +18,7 @@ extension _Tools on _HomeState {
     tile(
       Icons.credit_card,
       'Card locker',
-      'Separate passphrase · last four digits only',
+      'Encrypted on this device · separate passphrase',
       () => run(cards, refresh: false),
     ),
     heading('Accounts'),
@@ -326,8 +326,21 @@ extension _Tools on _HomeState {
       format: 'cards-1',
       initial: existing ? null : {'cards': []},
     );
-    if (!mounted) return;
-    await showDialog<void>(context: context, builder: (_) => _Cards(locker));
+    if (!mounted ||
+        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+      return;
+    }
+    const privacy = MethodChannel('com.spendmeld.app/locker');
+    if (Platform.isAndroid) await privacy.invokeMethod<void>('secure', true);
+    try {
+      if (!mounted ||
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+        return;
+      }
+      await showDialog<void>(context: context, builder: (_) => _Cards(locker));
+    } finally {
+      if (Platform.isAndroid) await privacy.invokeMethod<void>('secure', false);
+    }
   }
 
   Future<void> upi() async {
@@ -368,6 +381,8 @@ class _Cards extends StatefulWidget {
 class _CardsState extends State<_Cards> with WidgetsBindingObserver {
   late final Timer timer;
   bool saving = false;
+  int? visible;
+  Timer? hideTimer;
   List<RowData> get cards => rows(widget.vault.state['cards']);
   @override
   void initState() {
@@ -382,7 +397,8 @@ class _CardsState extends State<_Cards> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.hidden ||
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden ||
         state == AppLifecycleState.paused) {
       lock();
     }
@@ -392,13 +408,46 @@ class _CardsState extends State<_Cards> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     timer.cancel();
+    hideTimer?.cancel();
     super.dispose();
   }
 
-  Future<void> change([int? index]) async {
+  Future<void> reveal(int index) async {
+    hideTimer?.cancel();
+    setState(() => visible = null);
+    final input = await ask(context, 'Confirm locker passphrase', [
+      pass,
+    ], submit: 'Reveal for 15 seconds');
+    if (input == null || !mounted) return;
+    setState(() => saving = true);
+    try {
+      await Vault.open(
+        widget.vault.file,
+        input['password']!,
+        format: 'cards-1',
+      );
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+      setState(() => visible = index);
+      hideTimer = Timer(const Duration(seconds: 15), () {
+        if (mounted) setState(() => visible = null);
+      });
+    } catch (_) {
+      if (mounted) message(context, 'Unable to unlock. Check your passphrase.');
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
+
+  Future<void> change([int? index, bool full = false]) async {
+    hideTimer?.cancel();
+    setState(() => visible = null);
     final d = await ask(
       context,
-      index == null ? 'Add card reference' : 'Remove card?',
+      index != null
+          ? 'Remove card?'
+          : full
+          ? 'Save full card'
+          : 'Add card reference',
       index == null
           ? [
               const Field('bank', 'Issuer name', max: 28),
@@ -408,10 +457,29 @@ class _CardsState extends State<_Cards> with WidgetsBindingObserver {
                 value: 'Visa',
                 choices: ['Visa', 'Mastercard', 'RuPay', 'Amex', 'Other'],
               ),
-              const Field('digits', 'Last four digits', numeric: true, max: 4),
+              if (full) ...[
+                const Field('holder', 'Cardholder name', max: 80),
+                const Field(
+                  'number',
+                  'Card number',
+                  secret: true,
+                  numeric: true,
+                  max: 23,
+                ),
+                const Field('expiry', 'Expiry (MM/YY)', max: 5),
+                const Field('cvv', 'CVV', secret: true, numeric: true, max: 4),
+              ] else
+                const Field(
+                  'digits',
+                  'Last four digits',
+                  numeric: true,
+                  max: 4,
+                ),
             ]
           : [],
-      hint: 'Never enter a full card number, PIN or CVV.',
+      hint: full
+          ? 'Your own card only. Saving a CVV with the number increases risk. Never enter a PIN.'
+          : 'Only the last four digits are needed for a reference.',
     );
     if (d == null || !mounted) return;
     if (index == null && cards.length >= 60) {
@@ -422,15 +490,12 @@ class _CardsState extends State<_Cards> with WidgetsBindingObserver {
     if (index != null) {
       next.removeAt(index);
     } else {
-      if (!RegExp(r'^\d{4}$').hasMatch(d['digits']!) ||
-          RegExp(r'\d').hasMatch(d['bank']!)) {
-        message(
-          context,
-          'Use an issuer name without numbers and exactly four digits.',
-        );
+      try {
+        next.add(cardRecord(d, full: full));
+      } on FormatException catch (e) {
+        message(context, e.message);
         return;
       }
-      next.add(d);
     }
     setState(() => saving = true);
     try {
@@ -454,7 +519,28 @@ class _CardsState extends State<_Cards> with WidgetsBindingObserver {
           for (final (i, v) in cards.indexed)
             ListTile(
               title: Text(v['bank']),
-              subtitle: Text('${v["network"]} •••• ${v["digits"]}'),
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('${v["network"]} •••• ${v["digits"]}'),
+                  if (visible == i) ...[
+                    Text(v['holder']),
+                    Text(v['number']),
+                    Text('Expires ${v["expiry"]} · CVV ${v["cvv"]}'),
+                  ],
+                  if (v['number'] != null)
+                    TextButton(
+                      onPressed: saving
+                          ? null
+                          : visible == i
+                          ? () => setState(() => visible = null)
+                          : () => reveal(i),
+                      child: Text(
+                        visible == i ? 'Hide details' : 'Show details',
+                      ),
+                    ),
+                ],
+              ),
               trailing: IconButton(
                 icon: const Icon(Icons.delete_outline),
                 onPressed: saving ? null : () => change(i),
@@ -467,7 +553,11 @@ class _CardsState extends State<_Cards> with WidgetsBindingObserver {
       TextButton(onPressed: lock, child: const Text('Lock')),
       FilledButton(
         onPressed: saving ? null : () => change(),
-        child: const Text('Add card'),
+        child: const Text('Last four only'),
+      ),
+      FilledButton(
+        onPressed: saving ? null : () => change(null, true),
+        child: const Text('Full card'),
       ),
     ],
   );
