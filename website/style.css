@@ -115,8 +115,6 @@ h1, h2, h3, p { margin-top: 0; }
 .budget-ring { width: 30px; height: 30px; border-radius: 50%; background: conic-gradient(var(--purple) 72%, #eeedfa 0); display: grid; place-items: center; position: relative; }
 .budget-ring:after { content: ""; position: absolute; width: 22px; height: 22px; background: white; border-radius: 50%; }
 .budget-ring span { position: relative; z-index: 1; font: 500 6px var(--mono); }
-.art-caption { position: absolute; right: 23px; bottom: 4px; color: #85858b; font-size: 9px; display: flex; align-items: center; gap: 8px; }
-.caption-line { width: 20px; height: 1px; background: var(--purple); }
 .scroll-cue { position: absolute; left: 0; bottom: 26px; display: flex; align-items: center; gap: 11px; font: 8px var(--mono); letter-spacing: 1px; color: #85858b; }
 .scroll-cue span { display: inline-block; width: 1px; height: 26px; background: var(--purple); animation: scroll-pulse 1.5s ease-in-out infinite; transform-origin: top; }
 @keyframes scroll-pulse { 50% { transform: scaleY(.55); opacity: .45; } }
@@ -279,7 +277,7 @@ h1, h2, h3, p { margin-top: 0; }
   .dashboard-body { min-height: 300px; }.dashboard-main { padding: 13px 11px; }.dashboard-sidebar { grid-template-columns: 1fr; }
   .balance-card { height: 89px; }.dash-lower { gap: 6px; }.spend-card, .recent-card { padding: 8px; }.transaction { grid-template-columns: 20px 1fr auto; gap: 4px; }
   .transaction-icon { width: 20px; height: 20px; }.note-split { top: 16px; right: -4px; }.note-budget { bottom: 33px; left: -4px; }.art-orbit.orbit-one { width: 95%; height: 250px; }.art-orbit.orbit-two { width: 85%; height: 220px; }
-  .art-caption { bottom: -3px; right: 12px; font-size: 8px; }.scroll-cue { bottom: 18px; }.ticker { padding-block: 14px; }.ticker-track { gap: 24px; font-size: 8px; }
+  .scroll-cue { bottom: 18px; }.ticker { padding-block: 14px; }.ticker-track { gap: 24px; font-size: 8px; }
   .section-intro, .why-content { width: 100%; }.section-intro h2 { font-size: 48px; letter-spacing: -2.7px; }.why-content { padding-top: 24px; }.intro-large { font-size: 17px; }
   .principles { grid-template-columns: 1fr; margin-top: 53px; }.principle, .principle + .principle { min-height: 0; padding: 20px 0; border-right: 0; border-bottom: 1px solid var(--line); }.principle-mark { float: right; margin: 10px 15px 0 0; }.principle h3 { margin-top: 19px; }.principle p { max-width: 320px; }
   .features { padding-top: 72px; }.features-heading { display: block; margin-bottom: 28px; }.features-heading h2 { font-size: 44px; }.features-heading > p { margin: 17px 0 0; }
@@ -395,5 +393,4 @@ h1, h2, h3, p { margin-top: 0; }
   .coin-violet { top: -6%; left: 7%; width: 86px; }
   .coin-mint { bottom: -2%; right: 5%; width: 74px; }
   .gleam { top: 0; height: 27px; width: 20px; }
-  .art-caption { display: none; }
 }
