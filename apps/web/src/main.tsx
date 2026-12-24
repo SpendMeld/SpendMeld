@@ -279,7 +279,7 @@ function Dashboard({ user: initial }: { user: User }) {
             onClick={() => show("Account")}
           >
             <i aria-hidden="true" data-initial={user.name.charAt(0).toUpperCase()} />
-            <span>{user.name} · Settings</span>
+            <span>Account settings · {user.name}</span>
             <Settings />
           </button>
         </div>

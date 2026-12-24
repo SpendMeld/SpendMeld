@@ -257,18 +257,39 @@ extension _Groups on _HomeState {
       if (d != null) await db.call('$path/member', d);
       return;
     }
-    final d = await ask(context, 'Invite member', [
-      const Field(
-        'mode',
-        'Method',
-        choices: ['Email', 'Phone', 'Generate code', 'Revoke code'],
-        value: 'Generate code',
+    final mode = await showDialog<String>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('Invite a friend'),
+        children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(24, 0, 24, 12),
+            child: Text(
+              'New members can see the full group history. A fresh code replaces the last one.',
+            ),
+          ),
+          for (final (action, icon) in [
+            ('Share via WhatsApp or Messages', Icons.share_outlined),
+            ('Email', Icons.mail_outline),
+            ('Phone', Icons.phone_outlined),
+            ('Revoke code', Icons.block),
+          ])
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(ctx, action),
+              child: Row(
+                children: [
+                  Icon(icon),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(action)),
+                ],
+              ),
+            ),
+        ],
       ),
-      const Field('to', 'Email or phone', optional: true, max: 254),
-    ], hint: 'New members can see the entire group history.');
-    if (d == null) return;
-    switch (d['mode']) {
-      case 'Generate code':
+    );
+    if (mode == null || !mounted) return;
+    switch (mode) {
+      case 'Share via WhatsApp or Messages':
         final result = await db.call('$path/invite', {});
         if (!mounted) return;
         final invitation =
@@ -277,7 +298,7 @@ extension _Groups on _HomeState {
           context: context,
           builder: (ctx) => AlertDialog(
             title: const Text('Share privately'),
-            content: SelectableText(invitation),
+            content: SingleChildScrollView(child: SelectableText(invitation)),
 
             actions: [
               FilledButton.icon(
@@ -295,7 +316,21 @@ extension _Groups on _HomeState {
       case 'Revoke code':
         await db.call('$path/invite', {}, 'DELETE');
       default:
-        await db.call('$path/ask', {d['mode']!.toLowerCase(): d['to']});
+        final d = await ask(
+          context,
+          'Invite by $mode',
+          [
+            Field(
+              'to',
+              mode == 'Email' ? 'Registered email' : 'Phone with country code',
+              max: 254,
+            ),
+          ],
+          hint: 'Your friend receives an invitation in SpendMeld.',
+          submit: 'Invite',
+        );
+        if (d == null) return;
+        await db.call('$path/ask', {mode.toLowerCase(): d['to']});
         if (mounted) {
           message(
             context,
