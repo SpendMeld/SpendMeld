@@ -58,5 +58,20 @@ void main() {
       Vault.open(file, 'another-passphrase', format: 'cards-1'),
       throwsFormatException,
     );
+    const next = 'test-replacement-passphrase';
+    await expectLater(
+      Vault.changePassword(file, 'bad-passphrase', next, format: 'cards-1'),
+      throwsFormatException,
+    );
+    expect(await file.readAsString(), raw);
+    await Vault.changePassword(file, pass, next, format: 'cards-1');
+    await expectLater(
+      Vault.open(file, pass, format: 'cards-1'),
+      throwsFormatException,
+    );
+    expect(
+      (await Vault.open(file, next, format: 'cards-1')).state['cards'],
+      records,
+    );
   });
 }

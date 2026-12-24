@@ -2,19 +2,26 @@ part of 'home.dart';
 
 extension _Tools on _HomeState {
   List<Widget> tools() => [
-    heading(db.user['name']),
-    SelectableText('${db.api?.origin ?? "Encrypted offline ledger"}\n${db.me}'),
-    SwitchListTile(
-      title: const Text('Dark theme'),
-      value: Theme.of(context).brightness == Brightness.dark,
-      onChanged: widget.theme,
+    tile(
+      Icons.manage_accounts_outlined,
+      'Profile and settings',
+      db.user['name'],
+      openSettings,
     ),
+    heading('Collect'),
     tile(
       Icons.qr_code,
       'Receive via UPI',
       'Generate a payment QR in INR',
       () => run(upi, refresh: false),
     ),
+    tile(
+      Icons.account_balance_outlined,
+      'Bank transfer card',
+      'Share account details as PNG or PDF',
+      () => run(bankCard, refresh: false),
+    ),
+    heading('Personal finance'),
     tile(
       Icons.credit_card,
       'Card locker',
@@ -86,90 +93,6 @@ extension _Tools on _HomeState {
           () => remove('/schedules/${r["source"]}', 'Stop monthly entries?'),
         ),
       ),
-    heading('Privacy and data'),
-    if (!db.online)
-      tile(
-        Icons.enhanced_encryption_outlined,
-        'Export encrypted ledger',
-        'All currencies · excludes card locker',
-        () => run(() async {
-          final bytes = await db.vault!.file.readAsBytes();
-          if (mounted) {
-            await shareBytes(
-              context,
-              bytes,
-              'SpendMeld-${day(DateTime.now())}.outlay',
-              'application/octet-stream',
-            );
-          }
-        }, refresh: false),
-      )
-    else ...[
-      if (db.user['canManageBackups'] == true)
-        tile(
-          Icons.backup,
-          'Database backups',
-          'Worker status, schedule and manual run',
-          () => run(backup, refresh: false),
-        ),
-      tile(
-        Icons.phone_android,
-        'Manage phone',
-        'Link or remove a verified number',
-        () => run(phone),
-      ),
-      tile(
-        Icons.logout,
-        'Sign out of this device',
-        'Revoke the current session',
-        () => run(() async {
-          await db.call('/logout', {});
-          if (mounted) widget.lock();
-        }, refresh: false),
-      ),
-      tile(
-        Icons.privacy_tip_outlined,
-        'Server privacy information',
-        db.api!.origin.host,
-        () => run(() async {
-          await launchUrl(
-            db.api!.origin.resolve('/privacy'),
-            mode: LaunchMode.externalApplication,
-          );
-        }, refresh: false),
-      ),
-      tile(
-        Icons.logout,
-        'Sign out everywhere',
-        'Revoke all active sessions',
-        () => run(() async {
-          if (await ask(
-                context,
-                'Revoke all sessions?',
-                [],
-                submit: 'Sign out',
-              ) !=
-              null) {
-            await db.call('/logout', {'all': true});
-            if (mounted) widget.lock();
-          }
-        }, refresh: false),
-      ),
-    ],
-    tile(
-      Icons.delete_outline,
-      db.online ? 'Delete account' : 'Erase offline data',
-      'Permanent · includes this local card locker',
-      () => run(erase, refresh: false),
-    ),
-    TextButton(
-      onPressed: () => showLicensePage(
-        context: context,
-        applicationName: 'SpendMeld',
-        applicationVersion: '0.5.0',
-      ),
-      child: const Text('Open-source licenses'),
-    ),
   ];
   Future<void> phone() async {
     final opts = await db.call('/options');
@@ -340,6 +263,73 @@ extension _Tools on _HomeState {
       await showDialog<void>(context: context, builder: (_) => _Cards(locker));
     } finally {
       if (Platform.isAndroid) await privacy.invokeMethod<void>('secure', false);
+    }
+  }
+
+  Future<void> bankCard() async {
+    final d = await ask(
+      context,
+      'Bank transfer card',
+      [
+        Field('holder', 'Account holder', value: db.user['name'], max: 60),
+        const Field('bank', 'Bank name', max: 60),
+        const Field('number', 'Account number', max: 30),
+        const Field('confirm', 'Repeat account number', max: 30),
+        const Field('ifsc', 'IFSC', max: 11),
+        const Field(
+          'type',
+          'Account type',
+          choices: ['Savings', 'Current', 'Other'],
+          value: 'Savings',
+        ),
+      ],
+      hint: 'India • Details stay on this device until shared. Never enter your PIN or CVV.',
+      submit: 'Preview card',
+    );
+    if (d == null) return;
+    final png = await transferPng(bankDetails(d));
+    if (!mounted) return;
+    final format = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Check account details'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: Image.memory(png, width: 320),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Check the full account number and IFSC. Only share privately.',
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Close'),
+          ),
+          for (final f in ['PNG', 'PDF'])
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, f),
+              child: Text('Share $f'),
+            ),
+        ],
+      ),
+    );
+    if (format == null) return;
+    final bytes = format == 'PNG' ? png : await transferPdf(png);
+    if (mounted) {
+      await shareBytes(
+        context,
+        bytes,
+        'SpendMeld-bank.${format.toLowerCase()}',
+        format == 'PNG' ? 'image/png' : 'application/pdf',
+      );
     }
   }
 

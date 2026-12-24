@@ -392,3 +392,27 @@ export async function localRequest<T>(path: string, body: unknown, method: strin
     throw e;
   }
 }
+
+export async function editVault(name?: string, password?: { current: string; next: string }) {
+  const open = vault;
+  if (!open) throw Error("Vault locked");
+  const state = structuredClone(open.state);
+  if (name) {
+    const checked = label.max(40).parse(name);
+    for (const book of [state, ...Object.values(state.ledgers)]) {
+      book.user.name = checked;
+      for (const group of book.groups)
+        for (const member of group.members) if (member.uid === state.user.id) member.name = checked;
+    }
+  }
+  if (password) await unlock(password.current, open.box, validate);
+  const replacement = password
+    ? await create(password.next, state)
+    : await seal(state, open.key, open.box.salt);
+  if (vault !== open) throw Error("Vault changed. Reopen it and retry.");
+  await commit(open.box.iv, replacement.box);
+  if (vault === open) {
+    if (password) lock();
+    else vault = replacement;
+  }
+}

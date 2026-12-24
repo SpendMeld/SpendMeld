@@ -24,6 +24,7 @@ try {
       await c.query(`GRANT USAGE ON SCHEMA public TO "${role}";
  GRANT SELECT ON migrations TO "${role}";
  GRANT SELECT, INSERT, UPDATE ON backup_settings, backup_runs TO "${role}";
+ GRANT UPDATE(name,hash) ON users TO "${role}";
  GRANT UPDATE(archived) ON circles TO "${role}";
  GRANT SELECT,INSERT,UPDATE,DELETE ON phone_challenges,login_flows,mobile_codes,invitations,schedules TO "${role}";
  GRANT SELECT, INSERT ON contributions,wallets TO "${role}";

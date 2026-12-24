@@ -1,3 +1,4 @@
+import { ProfileSettings } from "./settings";
 import { AccountPhone } from "./phone";
 import { factor } from "./finance";
 import { Choice, SwitchServer } from "./connection";
@@ -107,7 +108,9 @@ function SessionGuard() {
   useAutoLock();
   return null;
 }
-function Dashboard({ user }: { user: User }) {
+function Dashboard({ user: initial }: { user: User }) {
+  const [user, updateUser] = useState(initial);
+  const [lockerVersion, relock] = useState(0);
   const [page, go] = useState<Page>("Overview"),
     [month, choose] = useState(today().slice(0, 7)),
     [annual, yearly] = useState(false);
@@ -229,7 +232,7 @@ function Dashboard({ user }: { user: User }) {
         onClick={() => navigate(tab)}
       >
         <Icon />
-        {tab}
+        {tab === "Groups" ? "Split bills" : tab}
       </button>
     );
   };
@@ -276,7 +279,7 @@ function Dashboard({ user }: { user: User }) {
             onClick={() => show("Account")}
           >
             <i aria-hidden="true" data-initial={user.name.charAt(0).toUpperCase()} />
-            <span>{user.name}</span>
+            <span>{user.name} · Settings</span>
             <Settings />
           </button>
         </div>
@@ -285,7 +288,7 @@ function Dashboard({ user }: { user: User }) {
         <header className="line wrap">
           <div>
             <small className="eyebrow">{offline ? "OFFLINE LEDGER" : "PERSONAL LEDGER"}</small>
-            <h1>{page}</h1>
+            <h1>{page === "Groups" ? "Split bills" : page}</h1>
           </div>
           <div className="actions">
             <button
@@ -353,7 +356,7 @@ function Dashboard({ user }: { user: User }) {
         )}
         <Suspense fallback={<p role="status">Loading…</p>}>
           {page === "Collect" && <Payments user={user} />}
-          {page === "Cards" && <Locker user={user} />}
+          {page === "Cards" && <Locker key={lockerVersion} user={user} />}
           {problem && (
             <p className="error" role="alert">
               {problem}
@@ -612,7 +615,28 @@ function Dashboard({ user }: { user: User }) {
           )}
 
           {modal && (
-            <Modal title={modal} close={close}>
+            <Modal title={modal === "Account" ? "Settings" : modal} close={close}>
+              {modal === "Account" && (
+                <>
+                  <h3>{user.name}</h3>
+                  <div className="actions wrap">
+                    <button type="button" onClick={() => night(!dark)}>
+                      {dark ? "Use light theme" : "Use dark theme"}
+                    </button>
+                    <button type="button" onClick={() => show("Currency")}>
+                      Currency · {currency}
+                    </button>
+                  </div>
+                  <ProfileSettings
+                    user={user}
+                    rename={(name) => {
+                      updateUser({ ...user, name });
+                      bump((v) => v + 1);
+                    }}
+                    relock={() => relock((v) => v + 1)}
+                  />
+                </>
+              )}
               {modal === "Currency" ? (
                 <>
                   <p>
@@ -637,7 +661,13 @@ function Dashboard({ user }: { user: User }) {
                   </label>
                 </>
               ) : modal === "More" ? (
-                <div className="more-nav">{allTabs.slice(4).map(navButton)}</div>
+                <div className="more-nav">
+                  {allTabs.slice(4).map(navButton)}
+                  <button type="button" onClick={() => show("Account")}>
+                    <Settings />
+                    Settings
+                  </button>
+                </div>
               ) : modal === "Choose period" ? (
                 <>
                   <div className="line">

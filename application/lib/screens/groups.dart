@@ -2,11 +2,9 @@ part of 'home.dart';
 
 extension _Groups on _HomeState {
   List<Widget> groupList() => [
-    heading('Shared expenses'),
+    heading('Split bills'),
     Text(
-      db.online
-          ? 'Invite signed-in members. Pull down to refresh.'
-          : 'Participants are local names in this vault.',
+      db.online ? 'Invite signed-in members. Pull down to refresh.' : 'Offline groups stay on this device. To invite friends, connect to the same shared server and create a group there. Local bills stay here.',
     ),
     Wrap(
       spacing: 10,
@@ -15,6 +13,11 @@ extension _Groups on _HomeState {
           onPressed: () => run(newGroup),
           child: const Text('New group'),
         ),
+        if (!db.online)
+          OutlinedButton(
+            onPressed: widget.lock,
+            child: const Text('Switch workspace'),
+          ),
         if (db.online)
           OutlinedButton(
             onPressed: () => run(join),
@@ -98,7 +101,7 @@ extension _Groups on _HomeState {
                     ),
                   if (!archived && owner)
                     OutlinedButton(
-                      onPressed: () => choose(() => invite(path)),
+                      onPressed: () => choose(() => invite(path, g['name'])),
                       child: Text(db.online ? 'Invite' : 'Add person'),
                     ),
                   if (db.online && owner)
@@ -246,7 +249,7 @@ extension _Groups on _HomeState {
     if (mounted && action != null) await action();
   }
 
-  Future<void> invite(String path) async {
+  Future<void> invite(String path, String name) async {
     if (!db.online) {
       final d = await ask(context, 'Add participant', [
         const Field('name', 'Name', max: 40),
@@ -259,7 +262,7 @@ extension _Groups on _HomeState {
         'mode',
         'Method',
         choices: ['Email', 'Phone', 'Generate code', 'Revoke code'],
-        value: 'Email',
+        value: 'Generate code',
       ),
       const Field('to', 'Email or phone', optional: true, max: 254),
     ], hint: 'New members can see the entire group history.');
@@ -268,12 +271,20 @@ extension _Groups on _HomeState {
       case 'Generate code':
         final result = await db.call('$path/invite', {});
         if (!mounted) return;
+        final invitation =
+            'Join “$name” on SpendMeld. Sign in at ${db.api!.origin.origin}, choose $c, open Split bills → Join and enter ${result["code"]}. Valid once for 24 hours.';
         await showDialog<void>(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: const Text('Single-use code · 24 hours'),
-            content: SelectableText(result['code']),
+            title: const Text('Share privately'),
+            content: SelectableText(invitation),
+
             actions: [
+              FilledButton.icon(
+                icon: const Icon(Icons.share_outlined),
+                label: const Text('Share invite'),
+                onPressed: () => shareInvite(ctx, invitation),
+              ),
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
                 child: const Text('Close'),

@@ -82,10 +82,18 @@ class _Fields extends StatefulWidget {
 }
 
 class _FieldsState extends State<_Fields> {
+  final visible = <String>{};
   final form = GlobalKey<FormState>();
   late final data = {for (final f in widget.fields) f.name: f.value};
   @override
   Widget build(BuildContext context) => AlertDialog(
+    icon: widget.fields.any((f) => f.secret)
+        ? const CircleAvatar(
+            backgroundColor: indigo,
+            foregroundColor: mint,
+            child: Icon(Icons.lock_outline),
+          )
+        : null,
     title: Text(widget.title),
     content: SingleChildScrollView(
       child: Form(
@@ -133,7 +141,7 @@ class _FieldsState extends State<_Fields> {
                       )
                     : TextFormField(
                         initialValue: f.value,
-                        obscureText: f.secret,
+                        obscureText: f.secret && !visible.contains(f.name),
                         enableIMEPersonalizedLearning: !f.secret,
                         autocorrect: false,
                         enableSuggestions: !f.secret,
@@ -147,10 +155,41 @@ class _FieldsState extends State<_Fields> {
                         decoration: InputDecoration(
                           labelText: f.label,
                           counterText: '',
+                          suffixIcon: f.secret
+                              ? IconButton(
+                                  tooltip: visible.contains(f.name)
+                                      ? 'Hide'
+                                      : 'Show',
+                                  onPressed: () => setState(() {
+                                    if (!visible.add(f.name)) {
+                                      visible.remove(f.name);
+                                    }
+                                  }),
+                                  icon: Icon(
+                                    visible.contains(f.name)
+                                        ? Icons.visibility_off_outlined
+                                        : Icons.visibility_outlined,
+                                  ),
+                                )
+                              : null,
                         ),
-                        validator: (v) => !f.optional && v!.trim().isEmpty
-                            ? 'Required'
-                            : null,
+                        validator: (v) {
+                          if (!f.optional && (v ?? '').trim().isEmpty) {
+                            return 'Required';
+                          }
+                          if (f.secret &&
+                              f.name == 'repeat' &&
+                              (data.containsKey('password') &&
+                                  data['password'] != v)) {
+                            return 'Passphrases do not match';
+                          }
+                          if (f.name == 'password' &&
+                              data.containsKey('repeat') &&
+                              (v ?? '').trim().length < 12) {
+                            return 'Use at least 12 characters';
+                          }
+                          return null;
+                        },
                         onChanged: (v) =>
                             data[f.name] = f.secret ? v : v.trim(),
                       ),
@@ -197,3 +236,19 @@ Widget tile(
     onTap: tap,
   ),
 );
+
+Future<void> shareInvite(BuildContext context, String text) async {
+  try {
+    final box = context.findRenderObject() as RenderBox;
+    await SharePlus.instance.share(
+      ShareParams(
+        text: text,
+        sharePositionOrigin: box.localToGlobal(Offset.zero) & box.size,
+      ),
+    );
+  } catch (_) {
+    if (context.mounted) {
+      message(context, 'Sharing unavailable. Select and copy the invitation.');
+    }
+  }
+}

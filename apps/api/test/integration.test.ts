@@ -108,6 +108,17 @@ test("ledger permissions, conservation and settlement lifecycle", async (t) => {
   assert.equal((await b(report)).trend.at(-1).spent, 5000);
   await a(`/entries/${personal.id}`, {}, 200, "DELETE");
   assert.equal((await a(report)).trend.at(-1).spent, 5000);
+  const otherSession = client();
+  await otherSession("/login", credentials);
+  const next = randomUUID();
+  await a("/account/password", { current: randomUUID(), next }, 403);
+  await a("/account/password", { current: credentials.password, next });
+  await otherSession("/me", undefined, 401);
+  await otherSession("/login", credentials, 401);
+  credentials.password = next;
+  await a("/account/profile", { name: "Ana Test" });
+  assert.equal((await a("/me")).name, "Ana Test");
+  await a("/account/profile", { name: "Ana" });
   await a("/logout", { all: true });
   await a("/me", undefined, 401);
   await a("/login", credentials);

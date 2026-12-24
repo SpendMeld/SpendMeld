@@ -1,8 +1,8 @@
+import { BankCard } from "./bank";
 import { useCallback, useEffect, useState, useRef } from "react";
-import { QrCode, Download, LockKeyhole, Trash2, ShieldCheck, CreditCard } from "lucide-react";
+import { Download, LockKeyhole, Trash2, ShieldCheck, CreditCard } from "lucide-react";
 import { z } from "zod";
 import { Form, minor, type User } from "./core";
-import { Mark } from "./logo";
 import { paintPayment } from "./paymentQr";
 import { saveFile } from "./native";
 import { create, unlock, seal, commit, current } from "./vault";
@@ -140,15 +140,7 @@ export function Payments({ user }: { user: User }) {
           </label>
         </Form>
       </section>
-      <section className="card qr-panel">
-        <div className="brand">
-          <Mark />
-          SpendMeld
-        </div>
-        <QrCode size={56} />
-        <h2>Payment QR</h2>
-        <p>Check the UPI ID before sharing. Verify receipt in your bank app.</p>
-      </section>
+      <BankCard name={user.name} />
       <dialog
         className="payment-popup"
         ref={dialog}
@@ -541,4 +533,13 @@ export function Locker({ user }: { user: User }) {
       </section>
     </div>
   );
+}
+
+export async function changeCardPassword(id: string, old: string, next: string) {
+  const slot = cardSlot(id),
+    box = await current(slot);
+  if (!box) throw Error("Create your card locker in Cards first.");
+  const unlocked = await unlock(old, box, (x) => cards.parse(x));
+  const replacement = await create(next, unlocked.state);
+  await commit(box.iv, replacement.box, slot);
 }

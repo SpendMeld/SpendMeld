@@ -43,6 +43,7 @@ export function Groups({
   const root = `/groups/${gid}`;
   const { data, error: issue } = useRead<Detail>(gid ? `${root}?offset=${offset}` : "", version);
   const group = groups.find((g) => g.id === gid);
+  const invitation = `Join “${group?.name}” on SpendMeld. Sign in at ${location.origin}, choose ${currency}, open Split bills → Join and enter ${code}. Valid once for 24 hours.`;
   const close = () => {
     show("");
     notice(false);
@@ -96,7 +97,7 @@ export function Groups({
           <div className="line wrap">
             <p>
               {offline
-                ? "Record expenses and payments together on this device."
+                ? "Offline groups stay on this device. Create a group on a shared SpendMeld server to invite friends."
                 : "Split expenses and confirm repayments."}
             </p>
             <div className="actions">
@@ -402,7 +403,7 @@ export function Groups({
                   Invitations appear inside SpendMeld for seven days. No email or SMS is sent.
                 </small>
                 {sent && (
-                  <p role="status">If eligible, the account will see your invitation in Groups.</p>
+                  <p role="status">If eligible, the account will see your invitation in Split bills.</p>
                 )}
               </Form>
               <p>
@@ -434,6 +435,27 @@ export function Groups({
                       <Copy />
                       {copied ? "Copied" : "Copy code"}
                     </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          if (navigator.share) await navigator.share({ text: invitation });
+                          else {
+                            await navigator.clipboard.writeText(invitation);
+                            copy(true);
+                          }
+                        } catch (e) {
+                          if ((e as Error).name !== "AbortError")
+                            fail("Copy the code and send it privately.");
+                        }
+                      }}
+                    >
+                      {typeof navigator.share === "function" ? "Share invitation" : "Copy invitation"}
+                    </button>
+                    <small>
+                      Send privately using WhatsApp or Messages. The invitation includes the server
+                      address, currency and code.
+                    </small>
                   </>
                 )}
               </Form>

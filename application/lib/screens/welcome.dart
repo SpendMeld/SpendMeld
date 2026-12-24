@@ -121,7 +121,7 @@ class _WelcomeState extends State<Welcome> {
     final d = await ask(
       context,
       create
-          ? 'Create vault'
+          ? 'Set up your ledger'
           : restore
           ? 'Restore backup'
           : 'Unlock vault',
@@ -131,9 +131,9 @@ class _WelcomeState extends State<Welcome> {
         if (create)
           const Field('repeat', 'Repeat passphrase', secret: true, max: 128),
       ],
-      submit: create ? 'Create' : 'Unlock',
+      submit: create ? 'Create ledger' : 'Unlock',
       hint: create
-          ? 'Use 12–128 characters. There is no password reset.'
+          ? 'Choose a name and 12–128 character passphrase. Keep it safe. Only you can unlock your ledger.'
           : 'Enter the original vault passphrase.',
     );
     if (d == null) return;
@@ -210,41 +210,91 @@ class _WelcomeState extends State<Welcome> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(14),
-                      child: Image.asset('assets/mark.png', width: 46),
+                Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(26),
+                    gradient: const LinearGradient(
+                      colors: [Color(0xff302783), indigo],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
                     ),
-                    const SizedBox(width: 12),
-                    const Text(
-                      'SpendMeld',
-                      style: TextStyle(
-                        fontSize: 27,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: -1,
+                  ),
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: Image.asset('assets/mark.png', width: 42),
+                          ),
+                          const SizedBox(width: 12),
+                          const Flexible(
+                            child: Text(
+                              'SpendMeld',
+                              style: TextStyle(
+                                fontSize: 23,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 32),
+                      Text(
+                        online
+                            ? 'Split bills together'
+                            : 'Your money, your space',
+                        style: const TextStyle(
+                          fontSize: 26,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                          letterSpacing: -.6,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        online
+                            ? 'Use the same workspace as your friends to share expenses and settle up.'
+                            : 'Track spending in a private, encrypted ledger on this phone.',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          height: 1.5,
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      Row(
+                        children: [
+                          Icon(
+                            online ? Icons.people_outline : Icons.lock_outline,
+                            color: mint,
+                            size: 19,
+                          ),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              online ? 'Shared workspace' : 'Works offline',
+                              style: const TextStyle(
+                                color: mint,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 38),
-                Text(
-                  online ? 'Your shared workspace' : 'Your private ledger',
-                  style: Theme.of(context).textTheme.headlineMedium
-                      ?.copyWith(fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  online
-                      ? 'Sign in to a trusted server to split bills with other members.'
-                      : 'Track spending and shared bills on this device, even without internet.',
-                ),
-                const SizedBox(height: 22),
+                const SizedBox(height: 18),
                 Card(
                   child: SwitchListTile(
                     title: const Text('Use remote database'),
                     subtitle: Text(
-                      online ? 'Internet required' : 'Encrypted device storage',
+                      online
+                          ? 'Connected mode • Internet required'
+                          : 'Turn on to join friends and split bills',
                     ),
                     value: online,
                     onChanged: busy

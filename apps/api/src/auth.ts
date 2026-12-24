@@ -51,9 +51,25 @@ type Identity = {
   phone?: string;
   viaPhone?: boolean;
 };
-async function issue(req: Request, res: Response, user: Identity, redirect = false) {
+async function issue(
+  req: Request,
+  res: Response,
+  user: Identity,
+  redirect = false,
+  expectedHash?: string,
+) {
   const raw = token();
   await transaction(async (c) => {
+    if (
+      expectedHash &&
+      !(
+        await c.query("SELECT id FROM users WHERE id=$1 AND hash=$2 AND NOT removed FOR SHARE", [
+          user.id,
+          expectedHash,
+        ])
+      ).rowCount
+    )
+      throw new Problem(401, "Sign in again");
     await c.query("DELETE FROM sessions WHERE digest=$1", [session(req)]);
     await c.query(
       "INSERT INTO sessions(digest,uid,expires,via_phone) VALUES($1,$2,now()+interval '7 days',$3)",
@@ -230,6 +246,7 @@ for (const path of ["register", "login"]) {
       if (!timingSafeEqual(await derive(password, salt), Buffer.from(hex, "hex")) || !row?.hash)
         throw new Problem(401, "Invalid email or password");
       user = { id: row.id, name: row.name, email: row.email };
+      return issue(req, res, user, false, row.hash);
     }
     await issue(req, res, user);
   });
@@ -250,6 +267,40 @@ auth.use(async (req, res, next) => {
 auth.get("/me", (_req, res) =>
   res.json({ ...res.locals.user, canManageBackups: canManageBackups(res.locals.user.id) }),
 );
+auth.post("/account/profile", async (req, res) => {
+  const name = label.max(40).parse(req.body?.name);
+  const update = await db.query("UPDATE users SET name=$1 WHERE id=$2 AND NOT removed", [
+    name,
+    res.locals.user.id,
+  ]);
+  if (!update.rowCount) throw new Problem(404, "Account unavailable");
+  res.json({ name });
+});
+
+auth.post("/account/password", async (req, res) => {
+  const uid = res.locals.user.id;
+  await limit(`password:${uid}`, 5, 600);
+  const password = credentials.shape.password;
+  const { current, next } = z.strictObject({ current: password, next: password }).parse(req.body);
+  if (next === current || next.trim().length < 12)
+    throw new Problem(400, "Choose a different password with at least 12 characters");
+  const row = (await db.query("SELECT hash FROM users WHERE id=$1 AND NOT removed", [uid])).rows[0];
+  if (!passwords || !row?.hash) throw new Problem(403, "This account does not use a SpendMeld password");
+  const [oldSalt, hex] = row.hash.split(":");
+  if (!timingSafeEqual(await derive(current, oldSalt), Buffer.from(hex, "hex")))
+    throw new Problem(403, "Incorrect password");
+  const salt = token();
+  const hash = `${salt}:${(await derive(next, salt)).toString("hex")}`;
+  await transaction(async (c) => {
+    const updated = await c.query(
+      "UPDATE users SET hash=$1 WHERE id=$2 AND hash=$3 AND NOT removed AND EXISTS (SELECT 1 FROM sessions WHERE digest=$4 AND uid=$2 AND expires>now())",
+      [hash, uid, row.hash, session(req)],
+    );
+    if (!updated.rowCount) throw new Problem(409, "Sign in again and retry");
+    await c.query("DELETE FROM sessions WHERE uid=$1 AND digest<>$2", [uid, session(req)]);
+  });
+  res.json({ ok: true });
+});
 auth.post("/account/phone/start", async (req, res) =>
   res.json(await beginPhone(req, res.locals.native, session(req))),
 );

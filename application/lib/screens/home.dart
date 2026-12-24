@@ -15,9 +15,11 @@ import '../data/upi.dart';
 import '../data/vault.dart';
 import '../widgets/forms.dart';
 import '../widgets/payment_dialog.dart';
+import '../widgets/bank_card.dart';
 import 'welcome.dart';
 part 'groups.dart';
 part 'tools.dart';
+part 'settings.dart';
 part 'entries.dart';
 
 class Home extends StatefulWidget {
@@ -29,7 +31,7 @@ class Home extends StatefulWidget {
   State<Home> createState() => _HomeState();
 }
 
-const _tabs = ['Overview', 'Calendar', 'Groups', 'Reports', 'More'];
+const _tabs = ['Overview', 'Calendar', 'Split bills', 'Reports', 'More'];
 
 class _HomeState extends State<Home> {
   Ledger get db => widget.ledger;
@@ -115,6 +117,8 @@ class _HomeState extends State<Home> {
     });
     reload();
   }
+
+  void openSettings() => setState(() => tab = 5);
 
   void move(int delta) {
     final next = annual
@@ -437,7 +441,9 @@ class _HomeState extends State<Home> {
   ];
   @override
   Widget build(BuildContext context) {
-    final body = error != null
+    final body = tab == 5
+        ? settings()
+        : error != null
         ? <Widget>[
             Text(error!),
             FilledButton(onPressed: reload, child: const Text('Retry')),
@@ -453,12 +459,25 @@ class _HomeState extends State<Home> {
           };
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'SpendMeld',
-          style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: -1),
+        leading: tab == 5
+            ? BackButton(onPressed: busy ? null : () => setState(() => tab = 4))
+            : null,
+        title: Text(
+          tab == 5 ? 'Settings' : 'SpendMeld',
+          style: const TextStyle(
+            fontWeight: FontWeight.w800,
+            letterSpacing: -1,
+          ),
         ),
         actions: [
-          TextButton(onPressed: busy ? null : chooseCurrency, child: Text(c)),
+          if (tab != 5)
+            TextButton(onPressed: busy ? null : chooseCurrency, child: Text(c)),
+          if (tab != 5)
+            IconButton(
+              tooltip: 'Profile and settings',
+              onPressed: busy ? null : openSettings,
+              icon: const Icon(Icons.account_circle_outlined),
+            ),
           IconButton(
             tooltip: 'Lock',
             onPressed: widget.lock,
@@ -498,8 +517,8 @@ class _HomeState extends State<Home> {
             )
           : null,
       bottomNavigationBar: NavigationBar(
-        selectedIndex: tab,
-        labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
+        selectedIndex: tab == 5 ? 4 : tab,
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         onDestinationSelected: (i) {
           if (!busy) {
             setState(() {

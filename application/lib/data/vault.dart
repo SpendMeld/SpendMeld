@@ -120,6 +120,33 @@ class Vault {
     }
   }
 
+  // Re-open the on-disk snapshot so a failed password check never writes.
+  // Discard this session after replacement. Old exports retain their own keys.
+  static Future<void> changePassword(
+    File file,
+    String current,
+    String next, {
+    String format = 'outlay-2',
+  }) async {
+    if (current == next) {
+      throw const FormatException('Choose a different passphrase.');
+    }
+    final original = await file.readAsString();
+    final opened = await open(file, current, format: format);
+    final salt = randomBytes(16);
+    final replacement = Vault._(
+      file,
+      salt,
+      SecretKey(await derive(next, salt)),
+      format,
+      opened.state,
+    );
+    if (await file.readAsString() != original) {
+      throw const FormatException('Data changed. Unlock again and retry.');
+    }
+    await replacement.save(opened.state);
+  }
+
   Future<void> save(RowData next) async {
     final box = await AesGcm.with256bits().encrypt(
       utf8.encode(jsonEncode(next)),
