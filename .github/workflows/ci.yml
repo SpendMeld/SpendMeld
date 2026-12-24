@@ -2,8 +2,44 @@ name: CI
 on:
   pull_request:
     branches: [main]
+    paths:
+      - 'application/**'
+      - 'apps/api/**'
+      - 'apps/web/**'
+      - 'deploy/**'
+      - 'scripts/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'biome.json'
+      - '.nvmrc'
+      - '.dockerignore'
+      - '.env.example'
+      - '.env.prod.example'
+      - 'compose.yaml'
+      - 'compose.prod.yaml'
+      - '.github/actions/flutter/**'
+      - '.github/ci/**'
+      - '.github/workflows/ci.yml'
   push:
     branches: [main]
+    paths:
+      - 'application/**'
+      - 'apps/api/**'
+      - 'apps/web/**'
+      - 'deploy/**'
+      - 'scripts/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'biome.json'
+      - '.nvmrc'
+      - '.dockerignore'
+      - '.env.example'
+      - '.env.prod.example'
+      - 'compose.yaml'
+      - 'compose.prod.yaml'
+      - '.github/actions/flutter/**'
+      - '.github/ci/**'
+      - '.github/workflows/ci.yml'
     tags: ['v*']
   workflow_dispatch:
 permissions:
@@ -15,9 +51,29 @@ env:
   API_URL: ${{ vars.API_URL }}
   TAG: ${{ github.ref_name }}
 jobs:
-  test:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
-      preview_tag: ${{ steps.mobile_changes.outputs.tag }}
+      api: ${{ steps.scope.outputs.api }}
+      web: ${{ steps.scope.outputs.web }}
+      mobile: ${{ steps.scope.outputs.mobile }}
+      services: ${{ steps.scope.outputs.services }}
+      preview_tag: ${{ steps.scope.outputs.preview_tag }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: python3 -m unittest discover -s .github/ci
+      - id: scope
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: python3 .github/ci/changes.py
+  test:
+    name: API and database
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     services:
@@ -36,29 +92,17 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-          fetch-depth: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && '0' || '1' }}
-      - name: Detect application changes across the full push
-        id: mobile_changes
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        env:
-          BEFORE: ${{ github.event.before }}
-        run: |
-          set -euo pipefail
-          range="$BEFORE..$GITHUB_SHA"
-          if [[ "$BEFORE" =~ ^0+$ ]]; then range="$GITHUB_SHA"; fi
-          change=$(git rev-list --full-history -1 "$range" -- application/)
-          if [[ -n "$change" ]]; then
-            version=$(awk -F '[ +]' '/^version:/{print $2}' application/pubspec.yaml)
-            [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-            echo "tag=v$version-preview.$GITHUB_RUN_ID" >> "$GITHUB_OUTPUT"
-          fi
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           cache: npm
           node-version: 22
-      - run: npm audit --audit-level=moderate
+      - run: npm audit --audit-level=moderate -w @outlay/api --include-workspace-root
       - run: npm ci --ignore-scripts
-      - run: npm run lint && npm run typecheck && npm test && npm run build
+      - run: |
+          npx --no-install biome lint apps/api scripts
+          npm run typecheck -w @outlay/api
+          npm test
+          npm run build -w @outlay/api
       - run: |
           OUTLAY_PASSWORD=runtime-ci psql -v ON_ERROR_STOP=1 -f deploy/init.sql
           GRANT_RUNTIME=yes npm run migrate
@@ -73,6 +117,9 @@ jobs:
           export PATH=/usr/lib/postgresql/16/bin:$PATH
           PGUSER=outlay_app PGPASSWORD=runtime-ci TEST_BACKUP_OWNER=postgres TEST_BACKUP_PASSWORD=ephemeral-ci npm run backup:test
   compose:
+    name: Frontend and browser tests
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -85,6 +132,10 @@ jobs:
           node-version: 26
       - run: npm ci --ignore-scripts
       - run: |
+          npm audit --audit-level=moderate -w @outlay/web --include-workspace-root
+          npx --no-install biome lint apps/web scripts
+          npm run typecheck -w @outlay/web
+          npm run build -w @outlay/web
           docker compose config -q
           docker compose --profile backups config -q
           PGOWNER_PASSWORD=ci-owner PGPASSWORD=ci-runtime docker compose --env-file .env.prod.example -f compose.prod.yaml --profile backups config -q
@@ -95,7 +146,8 @@ jobs:
           npm run offline -w @outlay/web
           mkdir -p "$RUNNER_TEMP/fixtures"
           SCREENSHOTS=1 REPORT_DIR="$RUNNER_TEMP/fixtures" npm run device:test
-          bash scripts/ci-backup.sh
+      - if: needs.changes.outputs.api == 'true'
+        run: bash scripts/ci-backup.sh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -105,12 +157,14 @@ jobs:
       - if: always()
         run: docker compose --profile backups down -v
   images:
+    needs: changes
+    if: needs.changes.outputs.api == 'true' || needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 18
     strategy:
       fail-fast: false
       matrix:
-        service: [api, web, db, backup]
+        service: ${{ fromJSON(needs.changes.outputs.services) }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -131,6 +185,8 @@ jobs:
           exit-code: '1'
           scanners: vuln,secret
   static-analysis:
+    needs: changes
+    if: needs.changes.outputs.api == 'true' || needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -149,7 +205,8 @@ jobs:
           queries: security-extended
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
   native:
-    needs: test
+    needs: changes
+    if: needs.changes.outputs.mobile == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -160,7 +217,7 @@ jobs:
       run:
         working-directory: application
     env:
-      PREVIEW_TAG: ${{ needs.test.outputs.preview_tag }}
+      PREVIEW_TAG: ${{ needs.changes.outputs.preview_tag }}
       FLUTTER_SUPPRESS_ANALYTICS: "true"
       DART_SUPPRESS_ANALYTICS: "true"
     steps:
@@ -173,10 +230,10 @@ jobs:
           dart format --output=none --set-exit-if-changed lib test
           flutter analyze --no-pub
           flutter test --no-pub
-          docker compose -f ../compose.yaml up --build -d --wait
+          docker compose -f ../compose.yaml -f ../.github/ci/mobile.yaml up --build -d --wait api
           flutter test --no-pub --dart-define=LIVE_TEST=true test/connected_test.dart
       - if: always() && runner.os == 'Linux'
-        run: docker compose -f ../compose.yaml down -v
+        run: docker compose -f ../compose.yaml -f ../.github/ci/mobile.yaml down -v
       - if: runner.os == 'Linux'
         run: |
           export JAVA_HOME="$JAVA_HOME_21_X64"
@@ -311,14 +368,16 @@ jobs:
           unset KEY
           xcrun altool --upload-app -f out/*.ipa -t ios --apiKey "$KEY_ID" --apiIssuer "$ISSUER"
   publish:
-    needs: [test, compose, images, static-analysis, native, android, ios]
+    needs: [changes, test, compose, images, static-analysis, native, android, ios]
     if: >-
       always() && !cancelled() && !contains(needs.*.result, 'failure') &&
-      needs.test.result == 'success' && needs.compose.result == 'success' &&
-      needs.images.result == 'success' && needs.static-analysis.result == 'success' &&
-      needs.native.result == 'success' &&
+      needs.changes.result == 'success' && needs.native.result == 'success' &&
+      (needs.changes.outputs.api != 'true' || needs.test.result == 'success') &&
+      (needs.changes.outputs.web != 'true' || needs.compose.result == 'success') &&
+      ((needs.changes.outputs.api != 'true' && needs.changes.outputs.web != 'true') ||
+      (needs.images.result == 'success' && needs.static-analysis.result == 'success')) &&
       ((github.ref_type == 'tag' && needs.android.result == 'success' && needs.ios.result == 'success') ||
-      (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.test.outputs.preview_tag != ''))
+      (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.preview_tag != ''))
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -333,7 +392,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          PREVIEW_TAG: ${{ needs.test.outputs.preview_tag }}
+          PREVIEW_TAG: ${{ needs.changes.outputs.preview_tag }}
           SIGNED: ${{ needs.ios.outputs.signed }}
         run: |
           set -euo pipefail

@@ -33,6 +33,7 @@ export function Groups({
     version,
   );
   const [sent, notice] = useState(false);
+  const [inviteCopied, markCopied] = useState(false);
   const [gid, select] = useState(""),
     [modal, show] = useState(""),
     [offset, page] = useState(0);
@@ -48,6 +49,7 @@ export function Groups({
     show("");
     notice(false);
     invite("");
+    markCopied(false);
     copy(false);
   };
   const done = () => {
@@ -415,6 +417,7 @@ export function Groups({
                 submit={async () => {
                   invite((await api<{ code: string }>(`${root}/invite`, {})).code);
                   copy(false);
+                  markCopied(false);
                 }}
               >
                 {code && (
@@ -442,7 +445,7 @@ export function Groups({
                           if (navigator.share) await navigator.share({ text: invitation });
                           else {
                             await navigator.clipboard.writeText(invitation);
-                            copy(true);
+                            markCopied(true);
                           }
                         } catch (e) {
                           if ((e as Error).name !== "AbortError")
@@ -450,7 +453,11 @@ export function Groups({
                         }
                       }}
                     >
-                      {typeof navigator.share === "function" ? "Share invitation" : "Copy invitation"}
+                      {typeof navigator.share === "function"
+                        ? "Share invitation"
+                        : inviteCopied
+                          ? "Invitation copied"
+                          : "Copy invitation"}
                     </button>
                     <small>
                       Send privately using WhatsApp or Messages. The invitation includes the server

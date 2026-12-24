@@ -1,0 +1,5 @@
+# Flutter's connected tests use /api directly. No web image is needed.
+services:
+  api:
+    ports:
+      - "127.0.0.1:8080:3000"

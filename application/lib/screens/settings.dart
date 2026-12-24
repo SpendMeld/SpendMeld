@@ -30,6 +30,16 @@ extension _Settings on _HomeState {
         ],
       ),
     ),
+    ExpansionTile(
+      leading: const Icon(Icons.badge_outlined),
+      title: const Text('Account ID'),
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: SelectableText(db.me),
+        ),
+      ],
+    ),
     heading('Profile and preferences'),
     tile(
       Icons.edit_outlined,
