@@ -13,14 +13,21 @@ jobs:
       # No checkout or execution of code from the merged branch.
       - name: Remove only unchanged same-repository heads
         env:
+          PREVIOUS: ${{ github.event.before }}
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
           repo="repos/$GITHUB_REPOSITORY"
-          gh api --paginate "$repo/commits/$GITHUB_SHA/pulls" --jq '.[] | select(.merged_at and .base.ref == "main" and .head.repo.full_name == .base.repo.full_name) | [.head.ref, .head.sha, .merge_commit_sha] | @tsv' > "$RUNNER_TEMP/merged"
+          # Recheck the preceding push once in case a transient failure left a branch behind.
+          for revision in "$GITHUB_SHA" "$PREVIOUS"; do
+            [[ "$revision" =~ ^0+$ || -z "$revision" ]] && continue
+            gh api --paginate "$repo/commits/$revision/pulls" --jq '.[] | select(.merged_at and .base.ref == "main" and .head.repo.full_name == .base.repo.full_name) | [.head.ref, .head.sha, .merge_commit_sha] | @tsv'
+          done > "$RUNNER_TEMP/merged"
           cd "$(mktemp -d)"
-          git init -q
+          format=sha1
+          if [[ ${#GITHUB_SHA} == 64 ]]; then format=sha256; fi
+          git init -q --object-format="$format"
           # Git advertises the current remote tip to the hook, then checks
           # the same old object ID again when applying the deletion.
           cat > .git/hooks/pre-push <<'HOOK'
@@ -31,7 +38,7 @@ jobs:
           HOOK
           chmod 700 .git/hooks/pre-push
           while IFS=$'\t' read -r BRANCH MERGED_TIP merge; do
-            [[ "$merge" == "$GITHUB_SHA" ]] || continue
+            [[ "$merge" == "$GITHUB_SHA" || "$merge" == "$PREVIOUS" ]] || continue
             [[ "$BRANCH" =~ ^(feat|fix|docs|dependabot)/[A-Za-z0-9._/-]+$ ]] || continue
             git check-ref-format "refs/heads/$BRANCH"
             export BRANCH MERGED_TIP
