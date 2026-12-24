@@ -73,7 +73,11 @@ books.delete("/templates/:id", async (req, res) => {
   res.json({ ok: true });
 });
 books.get("/statement", async (req, res) => {
-  const p = period.parse(req.query.period);
+  const rawPeriod = req.query.period;
+  if (typeof rawPeriod !== "string") {
+    throw new Problem(400, "Invalid period");
+  }
+  const p = period.parse(rawPeriod);
   const args = [
     res.locals.user.id,
     p.length === 4 ? `${p}-01-01` : `${p}-01`,
