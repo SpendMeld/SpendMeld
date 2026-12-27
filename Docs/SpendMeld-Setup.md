@@ -25,7 +25,7 @@ Open [the site](http://localhost:8080). Use `localhost` in the browser because t
 
 Compose watch rebuilds images. Changes to migrations, Compose settings, dependencies and build files require a restart with `--build`. [Docker Compose reference](https://docs.docker.com/reference/cli/docker/compose/up/).
 
-### Two months of sample transactions
+### Two months of sample transactions and a shared trip
 
 With the local Compose stack running, run either command from the repository root. Enter the email or **Settings → Account ID** of an existing development account when prompted. You can also pass that value as a second argument.
 
@@ -34,9 +34,19 @@ bash scripts/demo.sh insert
 bash scripts/demo.sh delete
 ```
 
-The first command adds 32 INR transactions for last month and 32 for the current month through today (India time). Each month includes two income entries and 30 expenses. Refresh the web panel or connected mobile app and select INR. Offline vaults stay separate.
+The first command adds 32 personal INR transactions for last month and 32 for the current month through today (India time). Each month includes two income entries and 30 expenses. If you already loaded the personal samples, run `insert` again to add the trip without duplicating them.
 
-Repeating the insert skips existing samples. To move to a new pair of months, delete the old samples first. The second command targets only that account’s personal INR transactions with the demo request IDs and tag. It also removes any template based on a deleted sample. Existing transactions, budgets, accounts and shared bills stay in place.
+Refresh the web panel or connected mobile app, select INR and open **Split bills → Trip · Goa (Demo) · 20000.00 INR**. Offline vaults stay separate.
+
+| Who paid | Bill | Paid | Each person's share |
+| --- | --- | ---: | ---: |
+| You | Hotel stay | ₹9,000 | ₹3,000 |
+| Riya | Train tickets | ₹3,000 | ₹1,000 |
+| Kabir | Beach dinner | ₹1,500 | ₹500 |
+
+The trip has ₹6,500 left from its ₹20,000 budget. Your ledger includes your ₹4,500 share across three bills. Kabir has already repaid you ₹1,000, so he owes you ₹2,000 and Riya owes you ₹1,500. The repayment does not count as spending. Both demo members are fictional and cannot sign in. To try live invitations, use a separate group and a second development account.
+
+Run `delete` to remove the selected account’s tagged personal samples, any templates based on them and the sample trip with its two demo members. Cleanup checks fixture IDs, so a real group with the same name stays intact. If the trip has additional entries, members or invitations, cleanup keeps the entire trip and prints a notice. To refresh the dates for a new pair of months, delete the samples before inserting again.
 
 ### Optional development settings
 
