@@ -8,6 +8,8 @@ import { download } from "./reportData";
 import { lazy, Suspense, useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  Sparkles,
+  Plane,
   QrCode,
   CreditCard,
   LayoutDashboard,
@@ -61,6 +63,8 @@ import { VaultGate, DeviceSettings, useAutoLock } from "./device";
 import { lock } from "./local";
 import "./style.css";
 import "./design.css";
+import "./workspace.css";
+const Assistant = lazy(() => import("./assistant").then((m) => ({ default: m.Assistant })));
 const Groups = lazy(() => import("./groups").then((m) => ({ default: m.Groups })));
 const Accounts = lazy(() => import("./accounts").then((m) => ({ default: m.Accounts })));
 const Reports = lazy(() => import("./reports").then((m) => ({ default: m.Reports })));
@@ -76,7 +80,9 @@ const tabs = {
   Budgets: ChartPie,
   Reports: Files,
   Collect: QrCode,
-  Cards: CreditCard,
+  "CC Manager": CreditCard,
+  "Travel Mode": Plane,
+  "Finance Assistant": Sparkles,
 };
 type Page = keyof typeof tabs;
 function useReveal() {
@@ -128,7 +134,9 @@ function Dashboard({ user: initial }: { user: User }) {
   const supportsYear = ["Overview", "Calendar", "Reports", "Transactions"].includes(page);
   const period = supportsYear && annual ? month.slice(0, 4) : month;
   const groups = useRead<Group[]>("/groups", version);
-  const noPeriod = ["Groups", "Collect", "Cards"].includes(page);
+  const noPeriod = ["Groups", "Collect", "CC Manager", "Travel Mode", "Finance Assistant"].includes(
+    page,
+  );
   const statement = useRead<Statement>(noPeriod ? "" : `/statement?period=${period}`, version);
   const data = statement.data;
   const wallets = useRead<Wallet[]>(
@@ -279,7 +287,7 @@ function Dashboard({ user: initial }: { user: User }) {
             onClick={() => show("Account")}
           >
             <i aria-hidden="true" data-initial={user.name.charAt(0).toUpperCase()} />
-            <span>Account settings · {user.name}</span>
+            <span>Settings</span>
             <Settings />
           </button>
         </div>
@@ -356,7 +364,7 @@ function Dashboard({ user: initial }: { user: User }) {
         )}
         <Suspense fallback={<p role="status">Loading…</p>}>
           {page === "Collect" && <Payments user={user} />}
-          {page === "Cards" && <Locker key={lockerVersion} user={user} />}
+          {page === "CC Manager" && <Locker key={lockerVersion} user={user} />}
           {problem && (
             <p className="error" role="alert">
               {problem}
@@ -610,33 +618,22 @@ function Dashboard({ user: initial }: { user: User }) {
               </div>
             </>
           )}
-          {page === "Groups" && (
-            <Groups user={user} groups={groups.data ?? []} version={version} refresh={refresh} />
+          {page === "Finance Assistant" && (
+            <Assistant period={annual ? month.slice(0, 4) : month} version={version} />
+          )}
+          {(page === "Groups" || page === "Travel Mode") && (
+            <Groups
+              key={page}
+              travel={page === "Travel Mode"}
+              user={user}
+              groups={groups.data ?? []}
+              version={version}
+              refresh={refresh}
+            />
           )}
 
           {modal && (
             <Modal title={modal === "Account" ? "Settings" : modal} close={close}>
-              {modal === "Account" && (
-                <>
-                  <h3>{user.name}</h3>
-                  <div className="actions wrap">
-                    <button type="button" onClick={() => night(!dark)}>
-                      {dark ? "Use light theme" : "Use dark theme"}
-                    </button>
-                    <button type="button" onClick={() => show("Currency")}>
-                      Currency · {currency}
-                    </button>
-                  </div>
-                  <ProfileSettings
-                    user={user}
-                    rename={(name) => {
-                      updateUser({ ...user, name });
-                      bump((v) => v + 1);
-                    }}
-                    relock={() => relock((v) => v + 1)}
-                  />
-                </>
-              )}
               {modal === "Currency" ? (
                 <>
                   <p>
@@ -762,75 +759,112 @@ function Dashboard({ user: initial }: { user: User }) {
                     refresh();
                   }}
                 />
-              ) : modal === "Account" && offline ? (
-                <DeviceSettings />
               ) : modal === "Account" ? (
-                <>
-                  <p>
-                    {user.name}
-                    {user.email && ` · ${user.email}`}
-                  </p>
-                  <details>
-                    <summary>Account ID</summary>
-                    <code className="account-uuid">{user.id}</code>
-                  </details>
-                  {user.canManageBackups && <BackupPanel />}
-                  <AccountPhone user={user} />
-                  <Form
-                    action="Sign out"
-                    submit={async (data) => {
-                      await api("/logout", { all: data.has("all") });
-                      window.dispatchEvent(new Event("signedout"));
-                    }}
-                  >
-                    <label className="choice">
-                      <input type="checkbox" name="all" />
-                      <LogOut />
-                      Sign out on all devices
-                    </label>
-                  </Form>
-                  <div className="actions wrap">
-                    <SwitchServer />
-                    <PrivacyLink />
+                <div className="preferences">
+                  <div className="identity">
+                    <span aria-hidden="true">{[...user.name][0]?.toUpperCase()}</span>
+                    <div>
+                      <h3>{user.name}</h3>
+                      <p>{offline ? "Offline · This browser" : user.email || "Shared workspace"}</p>
+                    </div>
                   </div>
-                  <details className="deletion">
-                    <summary>Delete account</summary>
-                    <p>
-                      Deleting removes your credentials, budgets and personal transactions permanently.
-                      Shared amounts remain under a former member label for other participants. Settle
-                      outstanding balances first if possible.
-                    </p>
-                    <Form
-                      action="Permanently delete account"
-                      submit={async (data) => {
-                        if (!confirm("Permanently delete your account? This cannot be undone.")) return;
-                        await api("/account", { password: data.get("password") }, "DELETE");
-                        await (await import("./payments"))
-                          .eraseCards(user.id)
-                          .catch(() =>
-                            alert(
-                              "Your account was deleted. Clear this device’s site data to erase any remaining encrypted references.",
-                            ),
-                          );
-                        history.replaceState(null, "", "/");
-                        window.dispatchEvent(new Event("signedout"));
-                      }}
-                    >
-                      <label>
-                        {user.google || !user.email
-                          ? "Sign in again, then type DELETE within five minutes"
-                          : "Confirm password"}
-                        <input
-                          type="password"
-                          name="password"
-                          autoComplete="current-password"
-                          required
-                          minLength={user.google || !user.email ? 6 : 12}
-                        />
-                      </label>
-                    </Form>
-                  </details>
-                </>
+                  <div className="settings-columns">
+                    <section>
+                      <h3>
+                        <Settings /> Profile &amp; preferences
+                      </h3>
+                      <div className="setting-actions">
+                        <button type="button" onClick={() => night(!dark)}>
+                          {dark ? <Sun /> : <Moon />}
+                          {dark ? "Use light theme" : "Use dark theme"}
+                        </button>
+                        <button type="button" onClick={() => show("Currency")}>
+                          <WalletCards /> Currency · {currency}
+                        </button>
+                      </div>
+                      <details>
+                        <summary>Account ID</summary>
+                        <code className="account-uuid">{user.id}</code>
+                      </details>
+                      <ProfileSettings
+                        user={user}
+                        rename={(name) => {
+                          updateUser({ ...user, name });
+                          bump((v) => v + 1);
+                        }}
+                        relock={() => relock((v) => v + 1)}
+                      />
+                    </section>
+                    <section>
+                      <h3>
+                        <ShieldCheck /> Privacy &amp; data
+                      </h3>
+                      {offline ? (
+                        <DeviceSettings />
+                      ) : (
+                        <>
+                          {user.canManageBackups && <BackupPanel />}
+                          <AccountPhone user={user} />
+                          <Form
+                            action="Sign out"
+                            submit={async (data) => {
+                              await api("/logout", { all: data.has("all") });
+                              window.dispatchEvent(new Event("signedout"));
+                            }}
+                          >
+                            <label className="choice">
+                              <input type="checkbox" name="all" />
+                              <LogOut />
+                              Sign out on all devices
+                            </label>
+                          </Form>
+                          <div className="actions wrap">
+                            <SwitchServer />
+                            <PrivacyLink />
+                          </div>
+                          <details className="deletion">
+                            <summary>Delete account</summary>
+                            <p>
+                              Deleting removes your credentials, budgets and personal transactions
+                              permanently. Shared amounts remain under a former member label for other
+                              participants. Settle outstanding balances first if possible.
+                            </p>
+                            <Form
+                              action="Permanently delete account"
+                              submit={async (data) => {
+                                if (!confirm("Permanently delete your account? This cannot be undone."))
+                                  return;
+                                await api("/account", { password: data.get("password") }, "DELETE");
+                                await (await import("./payments"))
+                                  .eraseCards(user.id)
+                                  .catch(() =>
+                                    alert(
+                                      "Your account was deleted. Clear this device’s site data to erase any remaining encrypted references.",
+                                    ),
+                                  );
+                                history.replaceState(null, "", "/");
+                                window.dispatchEvent(new Event("signedout"));
+                              }}
+                            >
+                              <label>
+                                {user.google || !user.email
+                                  ? "Sign in again, then type DELETE within five minutes"
+                                  : "Confirm password"}
+                                <input
+                                  type="password"
+                                  name="password"
+                                  autoComplete="current-password"
+                                  required
+                                  minLength={user.google || !user.email ? 6 : 12}
+                                />
+                              </label>
+                            </Form>
+                          </details>
+                        </>
+                      )}
+                    </section>
+                  </div>
+                </div>
               ) : (
                 <Form
                   action="Save budget"

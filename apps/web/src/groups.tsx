@@ -1,3 +1,4 @@
+import { Converter, type ConvertedBill, tripLimit, tripName, TripBudget } from "./travel";
 import { factor } from "./finance";
 import { currency, unit } from "./finance";
 import { offline } from "./finance";
@@ -18,18 +19,22 @@ import {
 import { saveFile } from "./native";
 import { EntryForm } from "./forms";
 export function Groups({
+  travel = false,
   groups,
   user,
   version,
   refresh,
 }: {
+  travel?: boolean;
   groups: Group[];
   user: User;
   version: number;
   refresh: () => void;
 }) {
+  const [converted, preview] = useState<ConvertedBill>();
+  const visible = travel ? groups.filter((g) => tripLimit(g.name)) : groups;
   const inbox = useRead<{ id: string; name: string; sender: string; currency: string }[]>(
-    offline ? "" : "/groups/inbox",
+    offline || travel ? "" : "/groups/inbox",
     version,
   );
   const [sent, notice] = useState(false);
@@ -44,9 +49,11 @@ export function Groups({
   const root = `/groups/${gid}`;
   const { data, error: issue } = useRead<Detail>(gid ? `${root}?offset=${offset}` : "", version);
   const group = groups.find((g) => g.id === gid);
+  const limit = group && tripLimit(group.name);
   const invitation = `Join “${group?.name}” on SpendMeld. Sign in at ${location.origin}, choose ${currency}, open Split bills → Join and enter ${code}. Valid once for 24 hours.`;
   const close = () => {
     show("");
+    preview(undefined);
     notice(false);
     invite("");
     markCopied(false);
@@ -98,9 +105,11 @@ export function Groups({
         <>
           <div className="line wrap">
             <p>
-              {offline
-                ? "Offline groups stay on this device. Create a group on a shared SpendMeld server to invite friends."
-                : "Split expenses and confirm repayments."}
+              {travel
+                ? `Set a shared budget in ${currency}. Record purchases abroad and settle in your ledger currency.`
+                : offline
+                  ? "Offline groups stay on this device. Create a group on a shared SpendMeld server to invite friends."
+                  : "Split expenses and confirm repayments."}
             </p>
             <div className="actions">
               {!offline && (
@@ -109,9 +118,13 @@ export function Groups({
                   Join
                 </button>
               )}
-              <button type="button" className="primary" onClick={() => show("Create group")}>
+              <button
+                type="button"
+                className="primary"
+                onClick={() => show(travel ? "New trip" : "Create group")}
+              >
                 <Plus />
-                New group
+                {travel ? "New trip" : "New group"}
               </button>
             </div>
           </div>
@@ -134,7 +147,7 @@ export function Groups({
             </section>
           ))}
           <div className="grid">
-            {groups.map((g) => (
+            {visible.map((g) => (
               <button
                 key={g.id}
                 type="button"
@@ -164,7 +177,13 @@ export function Groups({
               </button>
             ))}
           </div>
-          {!groups.length && <div className="empty">Create a group for your home or trip.</div>}
+          {!visible.length && (
+            <div className="empty">
+              {travel
+                ? "No trips in this ledger yet. Create your first trip or join with a code."
+                : "Create a group for your home or trip."}
+            </div>
+          )}
         </>
       ) : (
         <>
@@ -177,7 +196,7 @@ export function Groups({
             }}
           >
             <ArrowLeft />
-            All groups
+            {travel ? "All trips" : "All groups"}
           </button>
           {data && group ? (
             <>
@@ -205,6 +224,11 @@ export function Groups({
                           </button>
                         )
                       )}
+                      {limit && (
+                        <button type="button" onClick={() => show("Convert and split")}>
+                          Convert and split
+                        </button>
+                      )}
                       <button type="button" className="primary" onClick={() => show("Split expense")}>
                         <Plus />
                         Split expense
@@ -213,6 +237,7 @@ export function Groups({
                   )}
                 </div>
               </div>
+              {limit && <TripBudget root={root} first={data} offset={offset} limit={limit} />}
               <div className="two">
                 <section className="card">
                   <div className="line wrap">
@@ -342,20 +367,39 @@ export function Groups({
               </label>
             </Form>
           )}
-          {modal === "Create group" && (
+          {modal === "Convert and split" && (
+            <Converter
+              review={(v) => {
+                preview(v);
+                show("Split expense");
+              }}
+            />
+          )}
+          {(modal === "Create group" || modal === "New trip") && (
             <Form
-              action="Create group"
+              action={travel ? "Create trip" : "Create group"}
               submit={async (d) => {
                 select(
-                  (await api<Group>("/groups", { name: d.get("name"), method: d.get("method") })).id,
+                  (
+                    await api<Group>("/groups", {
+                      name: travel ? tripName(d) : d.get("name"),
+                      method: d.get("method"),
+                    })
+                  ).id,
                 );
                 done();
               }}
             >
               <label>
-                Group name
-                <input required maxLength={90} name="name" />
+                {travel ? "Destination or trip name" : "Group name"}
+                <input required maxLength={travel ? 32 : 90} name="name" />
               </label>
+              {travel && (
+                <label>
+                  Group budget ({currency})<input name="budget" inputMode="decimal" required />
+                  <small>This budget appears in the shared group name.</small>
+                </label>
+              )}
               <label>
                 Default split method
                 <select name="method">
@@ -478,6 +522,7 @@ export function Groups({
           {modal === "Split expense" && data && (
             <EntryForm
               group={gid}
+              initial={converted}
               defaultMethod={group?.default_method}
               me={user.id}
               detail={data}

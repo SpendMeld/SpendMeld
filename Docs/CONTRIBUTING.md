@@ -2,6 +2,10 @@
 
 Start with [one-command setup](SpendMeld-Setup.md) and [Flutter debugging](MOBILE.md). Pick a small change and describe the expected behavior, affected storage modes and how to reproduce it. Use fictional data in tests, logs and screenshots.
 
+## Feature parity
+
+For product changes, check both the React panel in `apps/web` and the Flutter clients in `application`. Implement and test the same user outcome in both unless the request is platform-specific. Note any platform limitations in the user guide. Check narrow screens, keyboard or back navigation, both themes, offline and shared ledgers, currency precision and compatibility with existing data. The marketing site in `website` is a separate project.
+
 ## Web and API
 
 Use Node 26 and npm from the root. The two workspaces retain the internal names `@outlay/api` and `@outlay/web` to keep tooling compatible.

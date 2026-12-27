@@ -65,6 +65,18 @@ try{
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
  if(process.env.SCREENSHOTS)await p.screenshot({path:p===a?'/tmp/desktop.png':'/tmp/mobile.png',fullPage:true})
  }
+ await button(a,'Travel Mode')
+ await button(a,'New trip')
+ await a.getByLabel('Destination or trip name').fill('Lisbon')
+ await a.locator('input[name=budget]').fill('900')
+ await button(a,'Create trip')
+ await a.getByText('₹900 left').waitFor()
+ await button(b,'More')
+ await button(b,'Finance Assistant')
+ await b.getByLabel('Question').fill('Food spending')
+ await button(b,'Ask assistant')
+ await b.getByRole('status').filter({hasText:'₹225'}).waitFor()
+ assert(await b.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
  assert.deepEqual(errors,[])
  console.log('Browser checks passed on desktop and mobile.')
 }finally{await browser.close()}

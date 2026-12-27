@@ -14,14 +14,17 @@ flowchart TD
   Home --> Reports[Reports]
   Home --> More[More]
   More --> Tools[Accounts, limits and schedules]
-  More --> Local[Collect and card locker]
+  More --> Local[Collect and CC Manager]
+  More --> Assistant[Finance Assistant]
+  More --> Travel[Travel Mode]
+  Travel --> Groups
   Home --> Account[Profile, privacy and backup]
   Home --> History[Transaction detail]
   Calendar --> History
   Account -->|Lock or sign out| Start
 ```
 
-Flutter has five bottom destinations. Overview includes history. More contains Collect, cards and ledger tools. Open Settings with the top profile icon or More → Profile and settings. The top bar also provides currency and lock controls. On web, the sidebar adds Transactions, Accounts, Budgets, Collect and Cards. On narrow screens use More for additional destinations. The account button opens account and privacy actions. Theme and currency controls change presentation and the selected book respectively.
+Flutter has five bottom destinations. Overview includes history. More contains Collect, CC Manager, the finance assistant, Travel Mode and ledger tools. Open Settings with the top profile icon or More → Profile and settings. The top bar also provides currency and lock controls. On web, the sidebar adds Transactions, Accounts, Budgets, Collect, CC Manager, Finance Assistant and Travel Mode. On narrow screens use More for additional destinations. The account button opens account and privacy actions. Theme and currency controls change presentation and the selected book respectively.
 
 ## Sign in and leave safely
 

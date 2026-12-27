@@ -1,3 +1,4 @@
+import { LockKeyhole } from "lucide-react";
 import { useState } from "react";
 import { api, Form, type User } from "./core";
 import { offline } from "./finance";
@@ -35,6 +36,9 @@ export function ProfileSettings({
           </label>
         </Form>
       </details>
+      <h3>
+        <LockKeyhole /> Security
+      </h3>
       {[false, true].map((card) => (
         <details key={String(card)}>
           <summary>

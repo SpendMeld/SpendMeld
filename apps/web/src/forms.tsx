@@ -188,7 +188,7 @@ export function EntryForm({
   detail?: Detail;
   done: () => void;
   month: string;
-  initial?: Personal;
+  initial?: Pick<Personal, "title" | "amount" | "category"> & Partial<Personal>;
   selectedDay?: string;
   defaultMethod?: string;
   me?: string;

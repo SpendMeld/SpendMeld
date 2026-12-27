@@ -1,3 +1,4 @@
+import { planSchema, StatementTracker } from "./statementTracker";
 import { BankCard } from "./bank";
 import { useCallback, useEffect, useState, useRef } from "react";
 import { Download, LockKeyhole, Trash2, ShieldCheck, CreditCard } from "lucide-react";
@@ -208,6 +209,7 @@ const details = z.strictObject({
 });
 const card = z.strictObject({
   details: details.optional(),
+  plan: planSchema.optional(),
   issuer: z
     .string()
     .trim()
@@ -340,7 +342,7 @@ export function Locker({ user }: { user: User }) {
           <ShieldCheck />
         </div>
         <h2>Private card locker</h2>
-        <p>Keep just the last four digits or save your own card locally. Never enter a PIN.</p>
+        <p>Track statements, limits and EMIs using just the last four digits. Never enter a PIN.</p>
         {!open && exists !== undefined && (
           <Form action={exists ? "Unlock cards" : "Create card lock"} submit={enter}>
             <label>
@@ -481,24 +483,31 @@ export function Locker({ user }: { user: User }) {
           )}
         </div>
         {open?.state.map((c, i) => (
-          <div key={open.box.iv + String(i)} className="plastic">
-            <div className="line">
-              <b>{c.issuer}</b>
-              <span>{c.network}</span>
+          <div className="managed-card" key={open.box.iv + String(i)}>
+            <div className="plastic">
+              <div className="line">
+                <b>{c.issuer}</b>
+                <span>{c.network}</span>
+              </div>
+              <CreditCard />
+              <h2>•••• •••• •••• {c.digits}</h2>
+              {c.details && <RevealCard index={i} box={open.box} />}
+              <button
+                type="button"
+                onClick={() => {
+                  if (confirm("Remove this reference?"))
+                    write(open.state.filter((_, j) => i !== j)).catch((e) => fail(e.message));
+                }}
+              >
+                <Trash2 />
+                Remove
+              </button>
             </div>
-            <CreditCard />
-            <h2>•••• •••• •••• {c.digits}</h2>
-            {c.details && <RevealCard index={i} box={open.box} />}
-            <button
-              type="button"
-              onClick={() => {
-                if (confirm("Remove this reference?"))
-                  write(open.state.filter((_, j) => i !== j)).catch((e) => fail(e.message));
-              }}
-            >
-              <Trash2 />
-              Remove
-            </button>
+            <StatementTracker
+              issuer={c.issuer}
+              plan={c.plan}
+              save={(plan) => write(open.state.map((v, j) => (j === i ? { ...v, plan } : v)))}
+            />
           </div>
         ))}
         {!open && (
@@ -538,7 +547,7 @@ export function Locker({ user }: { user: User }) {
 export async function changeCardPassword(id: string, old: string, next: string) {
   const slot = cardSlot(id),
     box = await current(slot);
-  if (!box) throw Error("Create your card locker in Cards first.");
+  if (!box) throw Error("Create your card locker in CC Manager first.");
   const unlocked = await unlock(old, box, (x) => cards.parse(x));
   const replacement = await create(next, unlocked.state);
   await commit(box.iv, replacement.box, slot);
