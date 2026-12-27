@@ -120,7 +120,12 @@ class _HomeState extends State<Home> {
     reload();
   }
 
-  void openSettings() => setState(() => tab = 5);
+  int previousTab = 0;
+  void openSettings() => setState(() {
+    previousTab = tab;
+    tab = 5;
+  });
+  void closeSettings() => setState(() => tab = previousTab);
 
   void move(int delta) {
     final next = annual
@@ -459,86 +464,95 @@ class _HomeState extends State<Home> {
             3 => reports(),
             _ => tools(),
           };
-    return Scaffold(
-      appBar: AppBar(
-        leading: tab == 5
-            ? BackButton(onPressed: busy ? null : () => setState(() => tab = 4))
-            : null,
-        title: Text(
-          tab == 5 ? 'Settings' : 'SpendMeld',
-          style: const TextStyle(
-            fontWeight: FontWeight.w800,
-            letterSpacing: -1,
-          ),
-        ),
-        actions: [
-          if (tab != 5)
-            TextButton(onPressed: busy ? null : chooseCurrency, child: Text(c)),
-          if (tab != 5)
-            IconButton(
-              tooltip: 'Profile and settings',
-              onPressed: busy ? null : openSettings,
-              icon: const Icon(Icons.account_circle_outlined),
+    return PopScope(
+      canPop: tab != 5,
+      onPopInvokedWithResult: (popped, result) {
+        if (!popped && tab == 5 && !busy) closeSettings();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          leading: tab == 5
+              ? BackButton(onPressed: busy ? null : closeSettings)
+              : null,
+          title: Text(
+            tab == 5 ? 'Settings' : 'SpendMeld',
+            style: const TextStyle(
+              fontWeight: FontWeight.w800,
+              letterSpacing: -1,
             ),
-          IconButton(
-            tooltip: 'Lock',
-            onPressed: widget.lock,
-            icon: const Icon(Icons.lock_outline),
           ),
-        ],
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            if (busy) const LinearProgressIndicator(),
-            Expanded(
-              child: AbsorbPointer(
-                absorbing: busy,
-                child: RefreshIndicator(
-                  onRefresh: reload,
-                  child: ListView(
-                    key: ValueKey(tab),
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 104),
-                    children: [
-                      if ([0, 1, 3].contains(tab)) navigation(),
-                      ...body,
-                    ],
-                  ),
-                ),
+          actions: [
+            if (tab != 5)
+              TextButton(
+                onPressed: busy ? null : chooseCurrency,
+                child: Text(c),
               ),
+            if (tab != 5)
+              IconButton(
+                tooltip: 'Profile and settings',
+                onPressed: busy ? null : openSettings,
+                icon: const Icon(Icons.account_circle_outlined),
+              ),
+            IconButton(
+              tooltip: 'Lock',
+              onPressed: widget.lock,
+              icon: const Icon(Icons.lock_outline),
             ),
           ],
         ),
-      ),
-      floatingActionButton: tab < 2 && statement != null
-          ? FloatingActionButton.extended(
-              onPressed: busy ? null : () => run(() => entry()),
-              icon: const Icon(Icons.add),
-              label: const Text('Add entry'),
-            )
-          : null,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: tab == 5 ? 4 : tab,
-        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-        onDestinationSelected: (i) {
-          if (!busy) {
-            setState(() {
-              tab = i;
-              search = '';
-            });
-          }
-        },
-        destinations: [
-          for (final (i, icon) in [
-            Icons.home_outlined,
-            Icons.calendar_month,
-            Icons.group_outlined,
-            Icons.insert_chart_outlined,
-            Icons.grid_view,
-          ].indexed)
-            NavigationDestination(icon: Icon(icon), label: _tabs[i]),
-        ],
+        body: SafeArea(
+          child: Column(
+            children: [
+              if (busy) const LinearProgressIndicator(),
+              Expanded(
+                child: AbsorbPointer(
+                  absorbing: busy,
+                  child: RefreshIndicator(
+                    onRefresh: reload,
+                    child: ListView(
+                      key: ValueKey(tab),
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(16, 6, 16, 104),
+                      children: [
+                        if ([0, 1, 3].contains(tab)) navigation(),
+                        ...body,
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        floatingActionButton: tab < 2 && statement != null
+            ? FloatingActionButton.extended(
+                onPressed: busy ? null : () => run(() => entry()),
+                icon: const Icon(Icons.add),
+                label: const Text('Add entry'),
+              )
+            : null,
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: tab == 5 ? 4 : tab,
+          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+          onDestinationSelected: (i) {
+            if (!busy) {
+              setState(() {
+                tab = i;
+                search = '';
+              });
+            }
+          },
+          destinations: [
+            for (final (i, icon) in [
+              Icons.home_outlined,
+              Icons.calendar_month,
+              Icons.group_outlined,
+              Icons.insert_chart_outlined,
+              Icons.grid_view,
+            ].indexed)
+              NavigationDestination(icon: Icon(icon), label: _tabs[i]),
+          ],
+        ),
       ),
     );
   }

@@ -1,162 +1,248 @@
 part of 'home.dart';
 
 extension _Settings on _HomeState {
+  Widget settingRow(
+    IconData icon,
+    String label,
+    String hint,
+    VoidCallback tap, {
+    bool destructive = false,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    return ListTile(
+      leading: settingIcon(icon, destructive: destructive),
+      title: Text(
+        label,
+        style: TextStyle(
+          fontWeight: FontWeight.w600,
+          color: destructive ? scheme.error : null,
+        ),
+      ),
+      subtitle: Text(hint),
+      trailing: const Icon(Icons.chevron_right, size: 20),
+      onTap: tap,
+    );
+  }
+
+  Widget settingIcon(IconData icon, {bool destructive = false}) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: destructive ? scheme.errorContainer : scheme.primaryContainer,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Icon(
+        icon,
+        size: 20,
+        color: destructive
+            ? scheme.onErrorContainer
+            : scheme.onPrimaryContainer,
+      ),
+    );
+  }
+
+  Widget settingGroup(List<Widget> children) => Card(
+    clipBehavior: Clip.antiAlias,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(20),
+      side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+    ),
+    child: Column(
+      children: [
+        for (final (i, child) in children.indexed) ...[
+          if (i > 0) const Divider(indent: 68, height: 1),
+          child,
+        ],
+      ],
+    ),
+  );
   List<Widget> settings() => [
     Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [Color(0xff362d91), indigo]),
+        gradient: const LinearGradient(colors: [Color(0xff39328d), indigo]),
         borderRadius: BorderRadius.circular(22),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          const Icon(Icons.account_circle_outlined, color: mint, size: 38),
-          const SizedBox(height: 12),
-          Text(
-            db.user['name'],
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w700,
-              fontSize: 23,
+          CircleAvatar(
+            radius: 24,
+            backgroundColor: mint,
+            foregroundColor: Color(0xff24214e),
+            child: Text(
+              (db.user['name'] as String).characters.firstOrNull
+                      ?.toUpperCase() ??
+                  '?',
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 21),
             ),
           ),
-          if ((db.user['email'] ?? '') != '')
-            Text(db.user['email'], style: const TextStyle(color: Colors.white)),
-          Text(
-            db.api?.origin.origin ?? 'Offline • This device only',
-            style: const TextStyle(color: mint),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  db.user['name'],
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 21,
+                  ),
+                ),
+                if ((db.user['email'] ?? '') != '')
+                  Text(
+                    db.user['email'],
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                Text(
+                  db.api?.origin.origin ?? 'Offline · This device',
+                  style: const TextStyle(color: mint),
+                ),
+              ],
+            ),
           ),
         ],
       ),
     ),
-    ExpansionTile(
-      leading: const Icon(Icons.badge_outlined),
-      title: const Text('Account ID'),
-      children: [
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: SelectableText(db.me),
+    heading('Profile and preferences'),
+    settingGroup([
+      ExpansionTile(
+        leading: settingIcon(Icons.badge_outlined),
+        title: const Text('Account ID'),
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: SelectableText(db.me),
+          ),
+        ],
+      ),
+
+      settingRow(
+        Icons.edit_outlined,
+        'Edit display name',
+        'Shown on your ledger and new payment requests',
+        () => run(rename),
+      ),
+      settingRow(Icons.currency_exchange, 'Ledger currency', c, chooseCurrency),
+      SwitchListTile(
+        secondary: settingIcon(Icons.dark_mode_outlined),
+        title: const Text('Dark theme'),
+        value: Theme.of(context).brightness == Brightness.dark,
+        onChanged: widget.theme,
+      ),
+      settingRow(
+        Icons.swap_horiz,
+        'Switch workspace',
+        'Lock and choose offline or a shared server',
+        widget.lock,
+      ),
+    ]),
+    heading('Security'),
+    settingGroup([
+      settingRow(
+        Icons.password,
+        db.online ? 'Change account password' : 'Change vault passphrase',
+        db.online
+            ? 'Email sign-in • ends other sessions'
+            : 'Keep your existing entries and budgets',
+        () => run(() => changePassword(false), refresh: false),
+      ),
+      settingRow(
+        Icons.credit_card,
+        'Change card password',
+        'Protect CC Manager on this device',
+        () => run(() => changePassword(true), refresh: false),
+      ),
+      settingRow(
+        Icons.lock_outline,
+        'Lock now',
+        'Automatic after 5 minutes of inactivity',
+        widget.lock,
+      ),
+    ]),
+    heading('Privacy and data'),
+    settingGroup([
+      if (!db.online)
+        settingRow(
+          Icons.enhanced_encryption_outlined,
+          'Export encrypted ledger',
+          'All currencies · excludes card locker',
+          () => run(() async {
+            final bytes = await db.vault!.file.readAsBytes();
+            if (mounted) {
+              await shareBytes(
+                context,
+                bytes,
+                'SpendMeld-${day(DateTime.now())}.outlay',
+                'application/octet-stream',
+              );
+            }
+          }, refresh: false),
+        )
+      else ...[
+        if (db.user['canManageBackups'] == true)
+          settingRow(
+            Icons.backup,
+            'Database backups',
+            'Worker status, schedule and manual run',
+            () => run(backup, refresh: false),
+          ),
+        settingRow(
+          Icons.phone_android,
+          'Manage phone',
+          'Link or remove a verified number',
+          () => run(phone),
+        ),
+        settingRow(
+          Icons.logout,
+          'Sign out of this device',
+          'Revoke the current session',
+          () => run(() async {
+            await db.call('/logout', {});
+            if (mounted) widget.lock();
+          }, refresh: false),
+        ),
+        settingRow(
+          Icons.privacy_tip_outlined,
+          'Server privacy information',
+          db.api!.origin.host,
+          () => run(() async {
+            await launchUrl(
+              db.api!.origin.resolve('/privacy'),
+              mode: LaunchMode.externalApplication,
+            );
+          }, refresh: false),
+        ),
+        settingRow(
+          Icons.logout,
+          'Sign out everywhere',
+          'Revoke all active sessions',
+          () => run(() async {
+            if (await ask(
+                  context,
+                  'Revoke all sessions?',
+                  [],
+                  submit: 'Sign out',
+                ) !=
+                null) {
+              await db.call('/logout', {'all': true});
+              if (mounted) widget.lock();
+            }
+          }, refresh: false),
         ),
       ],
-    ),
-    heading('Profile and preferences'),
-    tile(
-      Icons.edit_outlined,
-      'Edit display name',
-      'Shown on your ledger and new payment requests',
-      () => run(rename),
-    ),
-    tile(Icons.currency_exchange, 'Ledger currency', c, chooseCurrency),
-    SwitchListTile(
-      secondary: const Icon(Icons.dark_mode_outlined),
-      title: const Text('Dark theme'),
-      value: Theme.of(context).brightness == Brightness.dark,
-      onChanged: widget.theme,
-    ),
-    tile(
-      Icons.swap_horiz,
-      'Switch workspace',
-      'Lock and choose offline or a shared server',
-      widget.lock,
-    ),
-    heading('Security'),
-    tile(
-      Icons.password,
-      db.online ? 'Change account password' : 'Change vault passphrase',
-      db.online
-          ? 'Email sign-in • ends other sessions'
-          : 'Keep your existing entries and budgets',
-      () => run(() => changePassword(false), refresh: false),
-    ),
-    tile(
-      Icons.credit_card,
-      'Change card password',
-      'Re-encrypt the card locker on this device',
-      () => run(() => changePassword(true), refresh: false),
-    ),
-    tile(
-      Icons.lock_outline,
-      'Lock now',
-      'Automatic after 5 minutes of inactivity',
-      widget.lock,
-    ),
-    heading('Privacy and data'),
-    if (!db.online)
-      tile(
-        Icons.enhanced_encryption_outlined,
-        'Export encrypted ledger',
-        'All currencies · excludes card locker',
-        () => run(() async {
-          final bytes = await db.vault!.file.readAsBytes();
-          if (mounted) {
-            await shareBytes(
-              context,
-              bytes,
-              'SpendMeld-${day(DateTime.now())}.outlay',
-              'application/octet-stream',
-            );
-          }
-        }, refresh: false),
-      )
-    else ...[
-      if (db.user['canManageBackups'] == true)
-        tile(
-          Icons.backup,
-          'Database backups',
-          'Worker status, schedule and manual run',
-          () => run(backup, refresh: false),
-        ),
-      tile(
-        Icons.phone_android,
-        'Manage phone',
-        'Link or remove a verified number',
-        () => run(phone),
+    ]),
+    heading('Permanent actions'),
+    settingGroup([
+      settingRow(
+        Icons.delete_outline,
+        db.online ? 'Delete account' : 'Erase offline data',
+        'Permanent · includes this local card locker',
+        () => run(erase, refresh: false),
+        destructive: true,
       ),
-      tile(
-        Icons.logout,
-        'Sign out of this device',
-        'Revoke the current session',
-        () => run(() async {
-          await db.call('/logout', {});
-          if (mounted) widget.lock();
-        }, refresh: false),
-      ),
-      tile(
-        Icons.privacy_tip_outlined,
-        'Server privacy information',
-        db.api!.origin.host,
-        () => run(() async {
-          await launchUrl(
-            db.api!.origin.resolve('/privacy'),
-            mode: LaunchMode.externalApplication,
-          );
-        }, refresh: false),
-      ),
-      tile(
-        Icons.logout,
-        'Sign out everywhere',
-        'Revoke all active sessions',
-        () => run(() async {
-          if (await ask(
-                context,
-                'Revoke all sessions?',
-                [],
-                submit: 'Sign out',
-              ) !=
-              null) {
-            await db.call('/logout', {'all': true});
-            if (mounted) widget.lock();
-          }
-        }, refresh: false),
-      ),
-    ],
-    tile(
-      Icons.delete_outline,
-      db.online ? 'Delete account' : 'Erase offline data',
-      'Permanent · includes this local card locker',
-      () => run(erase, refresh: false),
-    ),
+    ]),
     TextButton(
       onPressed: () => showLicensePage(
         context: context,

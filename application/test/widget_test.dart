@@ -107,11 +107,22 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Settings'), findsOneWidget);
     expect(find.text('Edit display name'), findsOneWidget);
+    expect(find.text('Profile and preferences'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Change card password'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Change vault passphrase'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Receive via UPI'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.home_outlined).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Profile and settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Add entry'), findsOneWidget);
   });
 }
