@@ -210,8 +210,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+        os: [ubuntu-latest, macos-26-intel]
+    # A re-run can use the other hosted pool if GitHub cannot allocate a Mac.
+    runs-on: ${{ matrix.os == 'macos-26-intel' && github.run_attempt > 1 && 'macos-latest' || matrix.os }}
     timeout-minutes: 45
     defaults:
       run:
@@ -271,13 +272,20 @@ jobs:
           flutter build ios --simulator --debug --no-codesign --no-pub
           xcodebuild -list -workspace ios/Runner.xcworkspace
       - name: Package iOS Simulator app
-        if: runner.os == 'macOS' && env.PREVIEW_TAG != ''
+        if: runner.os == 'macOS' && (env.PREVIEW_TAG != '' || github.ref_type == 'tag')
+        shell: bash
         run: |
+          set -euo pipefail
+          version="${PREVIEW_TAG:-$TAG}"
+          [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-preview\.[0-9]+)?$ ]]
+          app=build/ios/iphonesimulator/Runner.app
+          test -x "$app/Runner"
+          echo "Simulator architectures: $(lipo -archs "$app/Runner")" >> "$GITHUB_STEP_SUMMARY"
           mkdir -p ../out
-          ditto -c -k --keepParent build/ios/iphonesimulator/Runner.app "../out/SpendMeld-$PREVIEW_TAG-ios-simulator.zip"
+          ditto -c -k --keepParent "$app" "../out/SpendMeld-$version-ios-simulator.zip"
       - if: runner.os == 'macOS'
         run: flutter build ios --release --no-codesign --no-pub
-      - if: env.PREVIEW_TAG != ''
+      - if: env.PREVIEW_TAG != '' || (runner.os == 'macOS' && github.ref_type == 'tag')
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: release-${{ runner.os }}
@@ -324,7 +332,7 @@ jobs:
           if-no-files-found: error
   ios:
     needs: [validate, test, compose, images, static-analysis, native]
-    runs-on: macos-latest
+    runs-on: ${{ github.run_attempt > 1 && 'macos-latest' || 'macos-26-intel' }}
     environment: mobile-release
     timeout-minutes: 50
     outputs:
@@ -400,7 +408,7 @@ jobs:
             TAG="$PREVIEW_TAG"
           fi
           files=("SpendMeld-$TAG-android.apk" "SpendMeld-$TAG-android.aab")
-          note="Android users should download the APK. iOS passed unsigned build validation only."
+          note="Download the APK for Android. The iOS ZIP is a debug build for Xcode Simulator on Mac only. It cannot be installed on an iPhone. Use test data only."
           if [[ -n "$PREVIEW_TAG" ]]; then
             files+=("SpendMeld-$TAG-ios-simulator.zip")
             note="Test data only. Android preview has a separate app ID and disposable key. Uninstall before replacing it. The AAB is for testing only. The iOS ZIP requires Xcode Simulator on a Mac and cannot be installed on iPhone."
@@ -409,6 +417,7 @@ jobs:
             note="Download the APK for Android. The IPA is for App Store Connect submission only. Use TestFlight or the App Store for installation."
           else
             test "$SIGNED" = false
+            files+=("SpendMeld-$TAG-ios-simulator.zip")
           fi
           for file in "${files[@]}"; do test -s "$file"; unzip -tq "$file"; done
           sha256sum "${files[@]}" > SHA256SUMS.txt

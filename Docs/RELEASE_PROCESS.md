@@ -8,6 +8,10 @@ The tag uses the Flutter version and GitHub run ID, for example `v0.5.0-preview.
 
 Preview assets include the APK, AAB, Xcode Simulator ZIP and SHA256SUMS.txt. The Android app uses a separate application identifier and a temporary key. Use test data only. Uninstall before replacing it, which erases local records. Never upload this AAB to a store. See [iOS instructions](IOS.md) for the simulator. Preview jobs receive no production signing credentials.
 
+### When a Mac is unavailable
+
+The first attempt uses the GitHub-hosted Intel pool. If a Mac job never acquires a runner, open the failed job and rerun it. The workflow selects `macos-latest` on a retry. Check the job summary for the simulator architectures. The build and checksum gates remain mandatory on every attempt.
+
 ## Protect signing material first
 
 Create a GitHub Actions environment named **mobile-release**. Limit deployments to protected version tags, restrict tag creation to maintainers and require independent approval. Review the exact commit, workflow, Gradle and Xcode scripts before granting access. Use environment secrets for private values. Never put signing files, encoded values, passwords or real financial fixtures in Git, issues or logs. Base64 is a transport encoding. Keep a separate encrypted recovery copy of each long-lived key.
@@ -55,7 +59,7 @@ flowchart TD
   CI --> IOS{Apple signing configured?}
   IOS -->|Yes| IPA[Export and verify IPA]
   IPA --> Upload[Optional App Store Connect upload]
-  IOS -->|Optional and absent| Unsigned[Validate only]
+  IOS -->|Optional and absent| Unsigned[Validate device and package simulator]
   Android --> Gate[Check expected files and SHA-256]
   Upload --> Gate
   Unsigned --> Gate
@@ -63,6 +67,6 @@ flowchart TD
   Draft --> Publish[Publish GitHub Release]
 ```
 
-Expected assets are SpendMeld-v1.0.0-android.apk, SpendMeld-v1.0.0-android.aab, optional SpendMeld-v1.0.0-ios.ipa and SHA256SUMS.txt. Download all listed assets into a clean folder and run `sha256sum -c SHA256SUMS.txt` on Linux or `shasum -a 256 -c SHA256SUMS.txt` on macOS. For one file compare its digest with its line in the manifest. Obtain the manifest from the official release.
+Expected assets are SpendMeld-v1.0.0-android.apk, SpendMeld-v1.0.0-android.aab, SHA256SUMS.txt and either the signed SpendMeld-v1.0.0-ios.ipa for App Store Connect or SpendMeld-v1.0.0-ios-simulator.zip for testing on a Mac. Download all listed assets into a clean folder and run `sha256sum -c SHA256SUMS.txt` on Linux or `shasum -a 256 -c SHA256SUMS.txt` on macOS. For one file compare its digest with its line in the manifest. Obtain the manifest from the official release.
 
 For production dispatch, select an existing stable tag. A manual run on main only checks the build. Retry transient failures using the failed jobs. Inspect any unpublished draft before retrying and never overwrite a published release. If App Store Connect has accepted a build, avoid uploading it again. Apple processing, beta tester access, privacy disclosures, export compliance and store review remain separate. Publish the approved invitation or listing in the README when available. For code fixes use a new version, build number and tag.

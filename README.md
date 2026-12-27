@@ -4,13 +4,15 @@ Track personal spending, plan budgets and settle shared bills. Use the web app w
 
 [![Latest release including previews](https://img.shields.io/github/v/release/SpendMeld/SpendMeld?include_prereleases&label=Latest%20build)](https://github.com/SpendMeld/SpendMeld/releases)
 
+Use **CC Manager** to track statements, **Finance Assistant** for on-device questions about your ledger and **Travel Mode** for shared budgets and foreign purchases. [Learn how to use all three](Docs/USER_GUIDE.md#finance-tools-on-web-android-and-ios).
+
 ## Install SpendMeld
 
-[![Download Android preview APK](https://img.shields.io/badge/Android-Preview_APK-5145cc?style=for-the-badge&logo=android&logoColor=white)](https://github.com/SpendMeld/SpendMeld/releases/download/v0.5.0-preview.1/SpendMeld-v0.5.0-preview.1-android.apk)
-[![Download iOS Simulator ZIP for Mac](https://img.shields.io/badge/iOS_Simulator-Mac_ZIP-24283d?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/SpendMeld/SpendMeld/releases/download/v0.5.0-preview.1/SpendMeld-v0.5.0-preview.1-ios-simulator.zip)
+[![Find Android APK in Releases](https://img.shields.io/badge/Android-APK_releases-5145cc?style=for-the-badge&logo=android&logoColor=white)](https://github.com/SpendMeld/SpendMeld/releases)
+[![Find iOS Simulator ZIP for Mac in Releases](https://img.shields.io/badge/iOS_Simulator-Mac_ZIP-24283d?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/SpendMeld/SpendMeld/releases)
 [![iPhone setup with Xcode](https://img.shields.io/badge/iPhone-Xcode_setup-0066b3?style=for-the-badge)](Docs/IOS.md#install-on-an-iphone)
 
-**v0.5.0 preview 1 is for test data only.** [All releases](https://github.com/SpendMeld/SpendMeld/releases) · [SHA-256 checksums](https://github.com/SpendMeld/SpendMeld/releases/download/v0.5.0-preview.1/SHA256SUMS.txt) · [Verify downloads](Docs/RELEASE_PROCESS.md)
+Open the newest [release](https://github.com/SpendMeld/SpendMeld/releases) and expand **Assets**. Pick the `-android.apk` or `-ios-simulator.zip` and [verify it](Docs/RELEASE_PROCESS.md) with the matching `SHA256SUMS.txt`. **Previews are for test data only.**
 
 - **Android 7.0+ (API 24)** — Download the APK, verify its checksum and open it. Allow installation from that source if prompted. The preview uses a separate app ID and temporary signing key. Uninstall it before replacing it. Uninstalling erases preview data.
 - **iOS 15+** — On a Mac, unzip the [Simulator build](Docs/IOS.md#try-the-simulator-build) and drag Runner.app onto an open Xcode Simulator. For a physical iPhone, [build and sign with Xcode](Docs/IOS.md#install-on-an-iphone). No public TestFlight or App Store link is available yet.
