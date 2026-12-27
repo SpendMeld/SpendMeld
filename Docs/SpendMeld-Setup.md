@@ -25,6 +25,19 @@ Open [the site](http://localhost:8080). Use `localhost` in the browser because t
 
 Compose watch rebuilds images. Changes to migrations, Compose settings, dependencies and build files require a restart with `--build`. [Docker Compose reference](https://docs.docker.com/reference/cli/docker/compose/up/).
 
+### Two months of sample transactions
+
+With the local Compose stack running, run either command from the repository root. Enter the email or **Settings → Account ID** of an existing development account when prompted. You can also pass that value as a second argument.
+
+```sh
+bash scripts/demo.sh insert
+bash scripts/demo.sh delete
+```
+
+The first command adds 32 INR transactions for last month and 32 for the current month through today (India time). Each month includes two income entries and 30 expenses. Refresh the web panel or connected mobile app and select INR. Offline vaults stay separate.
+
+Repeating the insert skips existing samples. To move to a new pair of months, delete the old samples first. The second command targets only that account’s personal INR transactions with the demo request IDs and tag. It also removes any template based on a deleted sample. Existing transactions, budgets, accounts and shared bills stay in place.
+
 ### Optional development settings
 
 `.env.example` lists local overrides. Values are set in `compose.yaml` even on a clean checkout. Set `WEB_PORT=8081` in an optional `.env` to change the site port, then use the new address on the web and phone. A busy port 8025 must be freed before starting. For unique database credentials on a **new** machine run `sh scripts/setup.sh` once before the first startup. Changing passwords in a file after PostgreSQL initializes does not rotate database credentials. Use the original values for a previously initialized volume.
