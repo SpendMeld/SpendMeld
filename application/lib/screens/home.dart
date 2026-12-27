@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../data/card_details.dart';
+import '../data/finance.dart';
 import '../data/ledger.dart';
 import '../data/money.dart';
 import '../data/reports.dart';
@@ -17,6 +18,7 @@ import '../widgets/forms.dart';
 import '../widgets/payment_dialog.dart';
 import '../widgets/bank_card.dart';
 import 'welcome.dart';
+part 'finance_tools.dart';
 part 'groups.dart';
 part 'tools.dart';
 part 'settings.dart';

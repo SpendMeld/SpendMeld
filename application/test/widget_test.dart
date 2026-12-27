@@ -26,6 +26,38 @@ class MemoryLedger extends Fake implements Ledger {
 }
 
 void main() {
+  testWidgets('More opens finance tools and saves a trip group', (
+    tester,
+  ) async {
+    final ledger = MemoryLedger();
+    await tester.pumpWidget(MaterialApp(home: Home(ledger, () {}, (_) {})));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('More'));
+    await tester.pumpAndSettle();
+    expect(find.text('CC Manager'), findsOneWidget);
+    Future<void> tap(String label) async {
+      final target = find.text(label).last;
+      await tester.ensureVisible(target);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(target);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+
+    await tap('Personal AI Finance Assistant');
+    await tester.enterText(find.byType(TextFormField), 'Food spending');
+    await tap('Ask');
+    expect(find.textContaining('Spent INR 0.00'), findsOneWidget);
+    await tap('Cancel');
+    await tap('Travel Mode');
+    await tap('New trip');
+    await tester.enterText(find.byType(TextFormField).first, 'Goa');
+    await tester.enterText(find.byType(TextFormField).last, '500');
+    await tap('Save');
+    expect(ledger.state['groups'].single['name'], 'Trip · Goa · 500.00 INR');
+  });
+
   testWidgets('opens offline with a separate connection switch', (
     tester,
   ) async {

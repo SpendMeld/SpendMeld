@@ -40,8 +40,16 @@ These Chromium screenshots use synthetic data. The first shows desktop light mod
 
 ## Personal card locker
 
-Open **Cards** on web or **More → Card locker** on mobile. Choose a separate passphrase of at least 12 characters. Use **Last four only** for everyday references. Existing references stay available.
+Open **Cards** on web or **More → CC Manager** on mobile. Choose a separate passphrase of at least 12 characters. Use **Last four only** for everyday references. Existing references stay available.
 
 For your own card on a trusted personal device, choose **Full card** under Storage on web or use the **Full card** button on mobile. Enter issuer, network, cardholder name, full number, MM/YY expiry and the three or four digit CVV. Saving the number with the CVV raises the risk if your device is compromised. Never enter a PIN. Validation checks format and number checksum only. It cannot verify ownership or whether the card is active.
 
 Only the ending is displayed after saving. Choose **Show details**, enter the locker passphrase again and reveal for up to 15 seconds. Choose **Hide details** sooner or lock the entire locker. Remove a record to delete it. For a replacement card save a new record and remove the old one. The locker has no server sync or forgotten-password recovery and is excluded from SpendMeld reports and backups. Clear the locker before giving away a device.
+
+## Mobile finance tools
+
+Open **More → Personal finance** on Android or iOS.
+
+- **CC Manager** keeps existing cards and their separate locker password. Choose **Track statement** on a card. Use the current ledger currency for the first statement. Update the balance, limit, statement date, payment date and optional monthly EMI and remaining count manually. A zero balance marks the statement paid. The latest snapshot replaces the previous one. Nothing is debited or scheduled. Locker contents stay outside ledger backups.
+- **Personal AI Finance Assistant** matches short English questions to examples locally. Try “Food spending last month”, “Top expenses”, “Income”, “Savings” or “How many transactions?”. Select a period and ask about one category at a time. Income minus expenses is a period total, not an account balance. The selected statement includes your share of group expenses. Connected workspaces may fetch statements from your server. Questions are not sent to an AI service. Check the period and category in the answer because unsupported wording may be misclassified.
+- **Travel Mode** creates a Split bills group in the active ledger currency. The shared group name includes the budget, so keep its format intact. Reopen the trip to add members, invite friends on a connected server, record bills or settle balances. Posted group expenses count against the budget, while settlements do not. Use **Convert and split** for foreign purchases. For a USD purchase with an INR ledger, enter the INR cost of one USD. Review the converted amount and choose shares. Rates are manual and the original amount and rate appear in the editable description.

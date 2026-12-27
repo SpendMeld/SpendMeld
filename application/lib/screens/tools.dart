@@ -24,9 +24,21 @@ extension _Tools on _HomeState {
     heading('Personal finance'),
     tile(
       Icons.credit_card,
-      'Card locker',
-      'Encrypted on this device · separate passphrase',
+      'CC Manager',
+      'Encrypted card locker · limits, bills and EMIs',
       () => run(cards, refresh: false),
+    ),
+    tile(
+      Icons.auto_awesome_outlined,
+      'Personal AI Finance Assistant',
+      'Ask about your $c statement on this device',
+      () => run(assistant, refresh: false),
+    ),
+    tile(
+      Icons.flight_takeoff,
+      'Travel Mode',
+      'Trip budgets, conversion and shared bills',
+      () => run(travel),
     ),
     heading('Accounts'),
     tile(
@@ -260,7 +272,10 @@ extension _Tools on _HomeState {
           WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
         return;
       }
-      await showDialog<void>(context: context, builder: (_) => _Cards(locker));
+      await showDialog<void>(
+        context: context,
+        builder: (_) => _Cards(locker, c),
+      );
     } finally {
       if (Platform.isAndroid) await privacy.invokeMethod<void>('secure', false);
     }
@@ -363,7 +378,8 @@ extension _Tools on _HomeState {
 
 class _Cards extends StatefulWidget {
   final Vault vault;
-  const _Cards(this.vault);
+  final String currency;
+  const _Cards(this.vault, this.currency);
   @override
   State<_Cards> createState() => _CardsState();
 }
@@ -400,6 +416,80 @@ class _CardsState extends State<_Cards> with WidgetsBindingObserver {
     timer.cancel();
     hideTimer?.cancel();
     super.dispose();
+  }
+
+  Future<void> manage(int index) async {
+    final RowData? plan = cards[index]['plan'];
+    final String currency = plan?['currency'] ?? widget.currency;
+    String value(String key) =>
+        plan == null ? '' : decimal(plan[key], currency);
+    final now = DateTime.now();
+    final d = await ask(
+      context,
+      'Statement tracker',
+      [
+        Field('limit', 'Credit limit ($currency)', value: value('limit')),
+        Field('balance', 'Outstanding ($currency)', value: value('balance')),
+        Field(
+          'statement',
+          'Statement date',
+          date: true,
+          value: plan?['statement'] ?? day(now),
+        ),
+        Field(
+          'due',
+          'Payment due',
+          date: true,
+          value: plan?['due'] ?? day(now.add(const Duration(days: 20))),
+        ),
+        Field(
+          'emi',
+          'Monthly EMI ($currency)',
+          optional: true,
+          value: value('emi'),
+        ),
+        Field(
+          'count',
+          'EMIs remaining',
+          optional: true,
+          numeric: true,
+          value: plan?['count']?.toString() ?? '',
+        ),
+      ],
+      hint: 'Update manually after payments. Enter 0 for a cleared balance. No payments are sent.',
+    );
+    if (d == null || !mounted) return;
+    try {
+      final emi = minor(d['emi'] == '' ? '0' : d['emi']!, currency, zero: true);
+      final count = int.tryParse(d['count'] == '' ? '0' : d['count']!) ?? -1;
+      if (count < 0 || count > 600 || (count == 0) != (emi == 0)) {
+        throw const FormatException(
+          'Enter both EMI amount and remaining months, or set both to zero.',
+        );
+      }
+      if (d['due']!.compareTo(d['statement']!) < 0) {
+        throw const FormatException('Due date must follow the statement date.');
+      }
+      final next = [...cards];
+      next[index] = {
+        ...next[index],
+        'plan': {
+          'currency': currency,
+          'limit': minor(d['limit']!, currency),
+          'balance': minor(d['balance']!, currency, zero: true),
+          'statement': d['statement'],
+          'due': d['due'],
+          'emi': emi,
+          'count': count,
+        },
+      };
+      setState(() => saving = true);
+      await widget.vault.save({...widget.vault.state, 'cards': next});
+    } catch (e) {
+      if (mounted) message(context, problem(e));
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
   }
 
   Future<void> reveal(int index) async {
@@ -499,7 +589,7 @@ class _CardsState extends State<_Cards> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Card locker'),
+    title: const Text('CC Manager'),
     content: SingleChildScrollView(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -513,6 +603,16 @@ class _CardsState extends State<_Cards> with WidgetsBindingObserver {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('${v["network"]} •••• ${v["digits"]}'),
+                  if (v['plan'] != null)
+                    Text(cardSummary(v['plan'], DateTime.now())),
+                  TextButton(
+                    onPressed: saving ? null : () => manage(i),
+                    child: Text(
+                      v['plan'] == null
+                          ? 'Track statement'
+                          : 'Update statement',
+                    ),
+                  ),
                   if (visible == i) ...[
                     Text(v['holder']),
                     Text(v['number']),

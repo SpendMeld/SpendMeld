@@ -72,6 +72,21 @@ extension _Groups on _HomeState {
   Future<void> openGroup(RowData g, [int offset = 0]) async {
     final path = '/groups/${g["id"]}';
     final info = await db.call(offset == 0 ? path : '$path?offset=$offset');
+    final limit = tripLimit(g['name'], c);
+    int spent = 0;
+    if (limit != null) {
+      var page = offset == 0 ? info : await db.call(path);
+      var skip = 0;
+      while (true) {
+        spent += total(
+          rows(page['entries']).where((e) => e['state'] == 'posted'),
+          'expense',
+        );
+        if (page['more'] != true) break;
+        skip += 50;
+        page = await db.call('$path?offset=$skip');
+      }
+    }
     final members = rows(info['members']);
     final archived = g['archived'] == true, owner = g['owner'] == db.me;
     String label(String id) =>
@@ -90,6 +105,18 @@ extension _Groups on _HomeState {
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 40),
             children: [
               heading(g['name']),
+              if (limit != null) ...[
+                LinearProgressIndicator(value: (spent / limit).clamp(0.0, 1.0)),
+                Text(
+                  'Group spent ${cash(spent)} · ${cash((limit - spent).abs())} ${spent > limit ? "over budget" : "left"}',
+                ),
+                if (!archived)
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.currency_exchange),
+                    label: const Text('Convert and split'),
+                    onPressed: () => choose(() => foreignBill(g, members)),
+                  ),
+              ],
               Wrap(
                 spacing: 8,
                 children: [
