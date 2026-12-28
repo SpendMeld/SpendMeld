@@ -4,6 +4,8 @@ See the [handbook](README.md) for screen maps, release credentials and operating
 
 | Goal | Guide |
 | --- | --- |
+| Follow SpendMeld from launch to release | [End-to-end workflow and architecture](PROJECT_WORKFLOW.md) |
+| Share bills between private vaults | [Encrypted groups, setup and verification](ENCRYPTED_GROUPS.md) |
 | Run on localhost, deploy or upgrade | [Setup and environments](SpendMeld-Setup.md) |
 | Compare features and storage modes | [Features](FEATURES.md) |
 | Develop and debug Android and iOS | [Flutter guide](MOBILE.md) |

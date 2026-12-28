@@ -2,9 +2,17 @@
 
 Track personal spending, plan budgets and settle shared bills. Use the web app with PostgreSQL or run the Flutter app offline on Android and iOS.
 
+[Project workflow and architecture](Docs/PROJECT_WORKFLOW.md) · [Encrypted group setup](Docs/ENCRYPTED_GROUPS.md) · [Handbook](Docs/README.md)
+
 [![Latest release including previews](https://img.shields.io/github/v/release/SpendMeld/SpendMeld?include_prereleases&label=Latest%20build)](https://github.com/SpendMeld/SpendMeld/releases)
 
 Use **CC Manager** to track statements, **Finance Assistant** for on-device questions about your ledger and **Travel Mode** for shared budgets and foreign purchases. [Learn how to use all three](Docs/USER_GUIDE.md#finance-tools-on-web-android-and-ios).
+
+## Share a bill across devices
+
+In a Flutter device vault or the optional **sync web build**, open **Split bills → Encrypted groups**. Create a group, send a one-use invite, compare codes with your friend and approve the request. Your device encrypts group changes before sending them. Existing books and groups stay separate. While the panel is open, online members receive updates automatically. Offline changes wait for a connection.
+
+This preview needs one shared Supabase project. Use test data until you complete the security and device checks in the [setup guide](Docs/ENCRYPTED_GROUPS.md).
 
 ## Install SpendMeld
 

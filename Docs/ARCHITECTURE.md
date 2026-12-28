@@ -15,6 +15,10 @@ flowchart TD
   API --> DB[(PostgreSQL)]
   Worker[Optional worker] --> DB
   Worker --> Backups[Encrypted dumps]
+  Vault -->|Opt in| Sync[Shared Dart group engine]
+  Local -->|Sync build only| Sync
+  Sync -->|HTTPS| Relay[Supabase Auth and Postgres RPCs]
+  Relay -->|Realtime wakeups| Sync
 ```
 
 In application/lib, main.dart controls lifecycle and locking. screens/welcome.dart selects the workspace. screens/home.dart and its parts handle entries, groups and tools. data/ledger.dart dispatches operations to a vault or data/api.dart. data/money.dart handles minor units. Reports are created on the client.
@@ -37,7 +41,9 @@ flowchart TD
   Retry --> Refresh
 ```
 
-There is no background merge or upload queue. If a response is lost, check the persisted activity before repeating a write. Server backups cannot recover an unexported offline book.
+Personal books and ordinary server workspaces have no background merge or upload queue. If a response is lost, check the persisted activity before repeating a write. Server backups cannot recover an unexported offline book.
+
+The separate [encrypted groups preview](ENCRYPTED_GROUPS.md) queues changes only for explicitly paired groups. Members retrieve missed changes by sequence while the panel is open. See the [end-to-end workflow](PROJECT_WORKFLOW.md) for both sharing paths and distribution.
 
 ## QR rendering
 

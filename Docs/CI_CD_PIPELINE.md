@@ -6,6 +6,7 @@ Automatic jobs follow the changed paths. [Application CI](../.github/workflows/c
 | --- | --- |
 | `website/**` or `.github/workflows/website-deploy.yml` | Upload the static site, then deploy that artifact to GitHub Pages |
 | `application/**` | Flutter checks, Android, iOS and a GitHub prerelease |
+| Encrypted group SQL, shared Dart engine, sync web client or related [paths](../.github/ci/changes.py) | Extra job in Application CI using temporary PostgreSQL, Dart and two isolated browser vaults. No hosted project deployment |
 | `apps/api/**` | API checks, database tests, CodeQL and API, database and backup image scans |
 | `apps/web/**` | Frontend checks, browser tests, CodeQL and frontend image scan |
 | Root npm manifests, lockfile, Compose and shared Node configuration | Both Node workspaces |

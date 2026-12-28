@@ -64,6 +64,8 @@ flowchart TD
 
 ## Share a bill
 
+For separate private vaults on Flutter or the static sync web build, **Split bills → Encrypted groups** opens the [pairing and sharing workflow](PROJECT_WORKFLOW.md#encrypted-groups). The regular group flow follows below.
+
 ```mermaid
 flowchart TD
   Group[Create or open group] --> Mode{Connected?}

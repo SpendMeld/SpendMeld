@@ -12,7 +12,9 @@
 
 ## Invite a friend to split bills
 
-An offline group lives on one device. Your friend cannot connect to it by installing the app alone. To work together, both people need individual accounts on the same reachable SpendMeld server. For a phone use its trusted HTTPS origin. A localhost address points back to the device using it.
+Choose **Encrypted groups** inside a local Flutter vault or the optional sync web profile to [pair by QR or invitation](ENCRYPTED_GROUPS.md#pair-two-friends). Personal exports exclude these groups. Ordinary local groups still live on one device.
+
+For an account-based workspace, both people need individual accounts on the same reachable SpendMeld server. For a phone use its trusted HTTPS origin. A localhost address points back to the device using it.
 
 1. On mobile open **Settings → Switch workspace**, turn on **Use remote database**, connect and sign in. Switching leaves existing offline bills on the device.
 2. Choose the currency, open **Split bills** and create a group in that workspace.

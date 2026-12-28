@@ -4,6 +4,10 @@
 
 Enable private vulnerability reporting on the repository before launch and publish an actively monitored security contact. Report privately to the deployment operator or use the repository’s Security tab. Include the release, expected and observed behavior and reproduction using synthetic data. Never attach real statements, session tokens, invite codes or secrets to a public issue.
 
+## Encrypted groups preview
+
+Use a dedicated Supabase project and a publishable client key only. Compare the pairing code directly with the intended person before approving access to full group history. Revocation protects future updates. Members may keep previous copies. The relay can observe metadata and the application protocol has not been independently audited. Use test data and check [storage, key loss and deployment limits](ENCRYPTED_GROUPS.md#security-and-limitations) before rollout.
+
 ## Controls in this release
 
 Passwords use Node scrypt with a random 256-bit salt, N=131072, r=8 and p=1. Comparison uses timingSafeEqual. Password derivations are bounded to three concurrent jobs per process. Sessions are random 256-bit values stored as digests in PostgreSQL and expire after seven days. Web cookies are HTTP-only and SameSite Strict with Secure and the __Host- prefix on HTTPS. Native mode ignores cookies, uses bearer tokens held in memory and disables automatic redirects. Client headers select transport only. Every protected endpoint still requires a session.

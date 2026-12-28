@@ -4,6 +4,7 @@ The table describes implemented behavior. **Book** means the encrypted local vau
 
 | Goal | Flutter / web route | Actions and result | Storage and privacy |
 | --- | --- | --- | --- |
+| [Encrypted groups preview](ENCRYPTED_GROUPS.md) | Flutter device vault or sync web build → Split bills → Encrypted groups | Pair by invitation and code, split equally, correct bills and confirm repayments | Encrypted vault and encrypted events in Supabase. Offline queue and foreground sync. Device keys excluded from exports |
 | Dashboard | Overview / Overview | Choose month or year, inspect income, spending, savings and recent activity | Book. Hide financial totals before screen sharing |
 | History | Overview entries / Transactions | Add income or expense, inspect details and void mistakes. Web adds search and filters | Book. Check the period and ledger before removing |
 | Categories | Entry form / Add transaction | Choose a predefined category for reports and spending limits | Book. Avoid private details in shared descriptions |
@@ -26,6 +27,6 @@ The table describes implemented behavior. **Book** means the encrypted local vau
 
 ## Limits and future work
 
-Platform parity is partial. Web offers richer history filters and charts. Offline groups lack remote invitations and confirmations. Authentication options vary by deployment. Profile editing covers display name. Access controls depend on the login method.
+Platform parity is partial. Web offers richer history filters and charts. Ordinary local groups lack remote invitations and confirmations. Authentication options vary by deployment. Profile editing covers display name. Access controls depend on the login method.
 
 Automatic merging of offline and hosted books, bank-side ID lookup, payment confirmation, custom category management and exchange-rate conversion are outside the current implementation. No delivery date is implied. See [detailed capabilities](FEATURES.md).

@@ -1,5 +1,7 @@
 # Frequently asked questions
 
+**Can a friend see a bill I add offline?** Ordinary local groups use names as labels on one device. To receive changes automatically, pair in [Encrypted groups](ENCRYPTED_GROUPS.md) and open the panel when connected. Friends can reconnect at different times. The recipient needs access to the relay after the sender uploads the change.
+
 **Will signing in upload my offline ledger?** No. Changing workspace selects a different book. Use encrypted export and restore to move a device ledger.
 
 **Can I recover a lost passphrase?** You can change a known password in Settings. A forgotten offline passphrase cannot be recovered. Keep the passphrase and encrypted export separately. Server backups exclude local card references.
