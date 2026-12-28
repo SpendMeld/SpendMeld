@@ -4,6 +4,12 @@
 
 [Project workflow and architecture](PROJECT_WORKFLOW.md) · [SQL migration](../deploy/supabase/groups.sql) · [Shared engine](../application/lib/sync) · [Security](SECURITY.md)
 
+## Joining a friend's group
+
+Use the same relay as the owner. You do not need a Supabase account, a new project or your friend's vault password. On a device that asks for setup, get the project URL and **publishable** key from the owner. The invitation identifies the project but does not include the publishable key. If a device already uses a different project, keep its vault intact.
+
+Open **Split bills → Encrypted groups** in the device vault or sync web app, then follow [Pair two friends](#pair-two-friends). Keep both panels open while comparing codes. A join request can arrive before the first live subscription is ready. If the owner sees no request, use **Sync now** before creating another invite.
+
 ## Set up the relay once
 
 1. Create a dedicated project in the [Supabase dashboard](https://supabase.com/dashboard). Review the [free plan limits](https://supabase.com/pricing), project inactivity policy, storage and Realtime quotas before inviting anyone. No separate Node server or Edge Function is required for this path. Avoid paid upgrades unless explicitly budgeted.
@@ -25,6 +31,14 @@ select has_function_privilege('authenticated','public.sm_sync(jsonb)','execute')
        has_function_privilege('anon','public.sm_sync(jsonb)','execute'),
        has_schema_privilege('authenticated','sm_private','usage');
 ```
+
+### Check the hosted project's access rules
+
+In **Authentication → Sign In / Providers**, verify that both new signups and anonymous sign-ins are enabled. Logging into the dashboard as a project administrator is separate from signing into the app as a group member.
+
+Supabase can flag anonymous access to `public.sm_wakes`. The intended policy lets a signed-in device read its own notification row. An unauthenticated client must have no access. Test with two separate browser profiles after each has received an update. Each authenticated request to `GET /rest/v1/sm_wakes?select=recipient` should return only that device's ID. Stop the rollout if either can see the other ID. Never copy session headers into issue reports. Keep the real bills in the private schema.
+
+The relay uses anonymous sessions. A password protection advisory concerns password-based accounts. Review it before adding that sign-in method. Before public distribution, integrate and test [abuse protection](https://supabase.com/docs/guides/auth/auth-anonymous) in both clients. Enabling CAPTCHA on the server alone will prevent new devices from joining. Monitor the free quota and remove only confirmed test identities after their test groups are gone. An older identity can still own an active group.
 
 ## Open the clients
 
