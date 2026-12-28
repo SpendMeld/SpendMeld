@@ -1,6 +1,17 @@
 allprojects {
     repositories {
         google()
+        // Shared runners hit Maven Central's bandwidth limit on this large lint
+        // fixture. Keep the mirror scoped to that exact Robolectric version.
+        if (System.getenv("GITHUB_ACTIONS") == "true") {
+            maven {
+                name = "GoogleCentralRobolectric"
+                url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+                content {
+                    includeVersion("org.robolectric", "nativeruntime-dist-compat", "1.0.18")
+                }
+            }
+        }
         mavenCentral()
     }
 }
