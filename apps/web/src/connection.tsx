@@ -1,6 +1,6 @@
 import { HardDrive, ArrowLeft } from "lucide-react";
 import { Brand, type User } from "./core";
-import { mobile } from "./finance";
+import { mobile, syncBuild } from "./finance";
 
 type StorageMode = { mode: "local" | "remote"; alternate: string | null };
 function StorageSwitch({
@@ -51,10 +51,11 @@ export function Choice({ ready }: { ready: () => void }) {
       <section className="card">
         <Brand />
         <HardDrive />
-        <h1>Offline vault</h1>
+        <h1>{syncBuild ? "Private vault" : "Offline vault"}</h1>
+        {syncBuild && <p>Optional encrypted group sharing via Supabase. Personal records stay here.</p>}
         <p>Open a local vault or restore an encrypted export.</p>
         <button type="button" className="primary" onClick={ready}>
-          Continue offline
+          {syncBuild ? "Continue to vault" : "Continue offline"}
         </button>
       </section>
     </main>

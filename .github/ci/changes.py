@@ -8,8 +8,18 @@ import subprocess
 
 def select(paths, full=False):
     api = web = mobile = full
+    sync = full
     application = False
     for path in paths:
+        if path.startswith(("deploy/supabase/", "application/lib/sync/", "application/tool/")) or path in {
+            ".github/ci/check-sync.sh", "scripts/sync-browser.mjs",
+            "apps/web/src/cloudGroups.tsx", "apps/web/vite.config.ts", "apps/web/src/local.ts",
+            "application/lib/data/money.dart", "application/lib/screens/shared_groups.dart",
+            "application/pubspec.yaml", "application/pubspec.lock"
+        }:
+            sync = True
+        if path.startswith("deploy/supabase/"):
+            continue
         if path.startswith("application/"):
             application = mobile = True
         elif path.startswith(".github/actions/flutter/") or path in {
@@ -37,7 +47,7 @@ def select(paths, full=False):
         }:
             api = web = True
     services = (["api", "db", "backup"] if api else []) + (["web"] if web else [])
-    return dict(api=api, web=web, mobile=mobile, application=application, services=services)
+    return dict(sync=sync, api=api, web=web, mobile=mobile, application=application, services=services)
 
 
 def changed_paths(event, sha, before):

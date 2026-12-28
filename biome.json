@@ -6,6 +6,8 @@
       "scripts/phone.mjs",
       "!!**/dist",
       "!!**/dist-mobile",
+      "!!**/dist-sync",
+      "scripts/sync-browser.mjs",
       "!!**/node_modules"
     ]
   },

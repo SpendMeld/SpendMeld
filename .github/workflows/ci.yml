@@ -48,6 +48,8 @@ concurrency:
   group: ci-${{ github.ref }}-${{ github.ref == 'refs/heads/main' && github.run_id || 'shared' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
+  SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+  SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
   API_URL: ${{ vars.API_URL }}
   TAG: ${{ github.ref_name }}
 jobs:
@@ -55,6 +57,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
+      sync: ${{ steps.scope.outputs.sync }}
       api: ${{ steps.scope.outputs.api }}
       web: ${{ steps.scope.outputs.web }}
       mobile: ${{ steps.scope.outputs.mobile }}
@@ -65,7 +68,12 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - run: python3 -m unittest discover -s .github/ci
+      - run: |
+          python3 -m unittest discover -s .github/ci
+          if [[ -n "$SUPABASE_URL" || -n "$SUPABASE_PUBLISHABLE_KEY" ]]; then
+            [[ "$SUPABASE_URL" =~ ^https://[a-z0-9]{12,32}\.supabase\.co$ ]]
+            [[ "$SUPABASE_PUBLISHABLE_KEY" =~ ^sb_publishable_[a-zA-Z0-9_-]{12,128}$ ]]
+          fi
       - id: scope
         env:
           BEFORE: ${{ github.event.before }}
@@ -204,6 +212,25 @@ jobs:
           build-mode: none
           queries: security-extended
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+  sync:
+    name: Encrypted groups
+    needs: changes
+    if: needs.changes.outputs.sync == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          cache: npm
+          node-version: 26
+      - uses: ./.github/actions/flutter
+      - run: npm ci --ignore-scripts
+      - run: bash .github/ci/check-sync.sh --browser
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
   native:
     needs: changes
     if: needs.changes.outputs.mobile == 'true'
@@ -228,7 +255,7 @@ jobs:
       - uses: ./.github/actions/flutter
       - if: runner.os == 'Linux'
         run: |
-          dart format --output=none --set-exit-if-changed lib test
+          dart format --output=none --set-exit-if-changed lib test tool
           flutter analyze --no-pub
           flutter test --no-pub
           docker compose -f ../compose.yaml -f ../.github/ci/mobile.yaml up --build -d --wait api
@@ -239,7 +266,7 @@ jobs:
         run: |
           export JAVA_HOME="$JAVA_HOME_21_X64"
           flutter config --jdk-dir="$JAVA_HOME"
-          flutter build apk --debug --no-pub
+          flutter build apk --debug --no-pub --dart-define="SUPABASE_URL=${SUPABASE_URL:-}" --dart-define="SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY:-}"
           cd android
           ./gradlew --no-daemon :app:lintDebug
       - name: Verify APK and AAB with a disposable CI identity
@@ -269,7 +296,7 @@ jobs:
         run: |
           pod --version
           xcodebuild -version
-          flutter build ios --simulator --debug --no-codesign --no-pub
+          flutter build ios --simulator --debug --no-codesign --no-pub --dart-define="SUPABASE_URL=${SUPABASE_URL:-}" --dart-define="SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY:-}"
           xcodebuild -list -workspace ios/Runner.xcworkspace
       - name: Package iOS Simulator app
         if: runner.os == 'macOS' && (env.PREVIEW_TAG != '' || github.ref_type == 'tag')
@@ -284,7 +311,7 @@ jobs:
           mkdir -p ../out
           ditto -c -k --keepParent "$app" "../out/SpendMeld-$version-ios-simulator.zip"
       - if: runner.os == 'macOS'
-        run: flutter build ios --release --no-codesign --no-pub
+        run: flutter build ios --release --no-codesign --no-pub --dart-define="SUPABASE_URL=${SUPABASE_URL:-}" --dart-define="SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY:-}"
       - if: env.PREVIEW_TAG != '' || (runner.os == 'macOS' && github.ref_type == 'tag')
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -306,7 +333,7 @@ jobs:
           git merge-base --is-ancestor HEAD origin/main
           test -z "$API_URL" || [[ "$API_URL" == https://* ]]
   android:
-    needs: [validate, test, compose, images, static-analysis, native]
+    needs: [validate, test, compose, images, static-analysis, sync, native]
     runs-on: ubuntu-latest
     environment: mobile-release
     timeout-minutes: 45
@@ -331,7 +358,7 @@ jobs:
           path: out/
           if-no-files-found: error
   ios:
-    needs: [validate, test, compose, images, static-analysis, native]
+    needs: [validate, test, compose, images, static-analysis, sync, native]
     runs-on: ${{ github.run_attempt > 1 && 'macos-latest' || 'macos-26-intel' }}
     environment: mobile-release
     timeout-minutes: 50
@@ -344,7 +371,7 @@ jobs:
       - uses: ./.github/actions/flutter
       - run: |
           cd application
-          flutter build ios --release --no-codesign --no-pub --dart-define="API_URL=$API_URL"
+          flutter build ios --release --no-codesign --no-pub --dart-define="API_URL=$API_URL" --dart-define="SUPABASE_URL=${SUPABASE_URL:-}" --dart-define="SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY:-}"
       - id: sign
         env:
           CERT: ${{ secrets.IOS_P12_BASE64 }}
@@ -376,11 +403,12 @@ jobs:
           unset KEY
           xcrun altool --upload-app -f out/*.ipa -t ios --apiKey "$KEY_ID" --apiIssuer "$ISSUER"
   publish:
-    needs: [changes, test, compose, images, static-analysis, native, android, ios]
+    needs: [changes, test, compose, images, static-analysis, sync, native, android, ios]
     if: >-
       always() && !cancelled() && !contains(needs.*.result, 'failure') &&
       needs.changes.result == 'success' && needs.native.result == 'success' &&
       (needs.changes.outputs.api != 'true' || needs.test.result == 'success') &&
+      (needs.changes.outputs.sync != 'true' || needs.sync.result == 'success') &&
       (needs.changes.outputs.web != 'true' || needs.compose.result == 'success') &&
       ((needs.changes.outputs.api != 'true' && needs.changes.outputs.web != 'true') ||
       (needs.images.result == 'success' && needs.static-analysis.result == 'success')) &&

@@ -162,14 +162,23 @@ extension _Settings on _HomeState {
       ),
     ]),
     heading('Privacy and data'),
+    if (!db.online)
+      settingGroup([
+        settingRow(
+          Icons.group_outlined,
+          'Encrypted groups',
+          'Optional sync for shared bills',
+          () => run(openShared, refresh: false),
+        ),
+      ]),
     settingGroup([
       if (!db.online)
         settingRow(
           Icons.enhanced_encryption_outlined,
           'Export encrypted ledger',
-          'All currencies · excludes card locker',
+          'Excludes card locker and encrypted groups',
           () => run(() async {
-            final bytes = await db.vault!.file.readAsBytes();
+            final bytes = Uint8List.fromList(await db.vault!.personalExport());
             if (mounted) {
               await shareBytes(
                 context,

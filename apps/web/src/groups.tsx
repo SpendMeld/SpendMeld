@@ -1,7 +1,8 @@
 import { Converter, type ConvertedBill, tripLimit, tripName, TripBudget } from "./travel";
 import { factor } from "./finance";
 import { currency, unit } from "./finance";
-import { offline } from "./finance";
+import { CloudGroups } from "./cloudGroups";
+import { offline, syncBuild } from "./finance";
 import { useState } from "react";
 import { Users, Plus, ArrowRight, ArrowLeft, Ticket, Copy } from "lucide-react";
 import {
@@ -103,12 +104,15 @@ export function Groups({
       )}
       {!gid ? (
         <>
+          {syncBuild && !travel && <CloudGroups name={user.name} />}
           <div className="line wrap">
             <p>
               {travel
                 ? `Set a shared budget in ${currency}. Record purchases abroad and settle in your ledger currency.`
                 : offline
-                  ? "Offline groups stay on this device. Create a group on a shared SpendMeld server to invite friends."
+                  ? syncBuild
+                    ? "New group creates a separate local group on this device."
+                    : "Offline groups stay on this device. Create a group on a shared SpendMeld server to invite friends."
                   : "Split expenses and confirm repayments."}
             </p>
             <div className="actions">

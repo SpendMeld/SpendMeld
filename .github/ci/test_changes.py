@@ -8,6 +8,15 @@ from changes import select, changed_paths
 
 
 class Routing(unittest.TestCase):
+    def test_relay(self):
+        schema = select(["deploy/supabase/groups.sql"])
+        self.assertTrue(schema["sync"])
+        self.assertFalse(schema["mobile"] or schema["api"] or schema["web"])
+        self.assertTrue(select(["application/lib/sync/codec.dart"])["sync"])
+        self.assertTrue(select(["apps/web/src/cloudGroups.tsx"])["sync"])
+        self.assertTrue(select([], full=True)["sync"])
+        self.assertFalse(select(["apps/api/src/server.ts", "Docs/FAQ.md"])["sync"])
+
     def test_destinations(self):
         cases = [
             (["website/index.html", "Docs/API.md"], []),

@@ -1,5 +1,5 @@
 import { SwitchServer } from "./connection";
-import { currency } from "./finance";
+import { currency, syncBuild } from "./finance";
 import { useEffect, useState } from "react";
 import { LockKeyhole, ShieldCheck, Download, HardDrive, FileKey2 } from "lucide-react";
 import { Brand, Form, type User } from "./core";
@@ -40,7 +40,9 @@ export function VaultGate({ done }: { done: (user: User) => void }) {
               ? "Select your encrypted SpendMeld backup and enter its original passphrase."
               : mode === "error"
                 ? "Unlock device storage and reopen SpendMeld."
-                : "Your data stays on this device."}
+                : syncBuild
+                  ? "Only paired groups sync."
+                  : "Your data stays on this device."}
         </p>
         {ready && (
           <Form
@@ -117,6 +119,11 @@ export function DeviceSettings() {
       <p>
         <HardDrive /> Offline vault · {currency}
       </p>
+      {syncBuild && (
+        <p>
+          Backups exclude encrypted groups and keys. Erasing removes group access and pending changes.
+        </p>
+      )}
       <p>
         Back up before changing phones or clearing storage. Keep the passphrase separate. To restore,
         open SpendMeld on a device without a vault and choose Restore encrypted backup.

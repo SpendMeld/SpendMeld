@@ -1,10 +1,17 @@
 part of 'home.dart';
 
 extension _Groups on _HomeState {
+  Future<void> openShared() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(builder: (_) => SharedGroups(db.vault!, c)),
+    );
+  }
+
   List<Widget> groupList() => [
     heading('Split bills'),
     Text(
-      db.online ? 'Invite signed-in members. Pull down to refresh.' : 'Offline groups stay on this device. To invite friends, connect to the same shared server and create a group there. Local bills stay here.',
+      db.online ? 'Invite signed-in members. Pull down to refresh.' : 'New groups stay on this device. Choose Encrypted groups to share bills with friends.',
     ),
     Wrap(
       spacing: 10,
@@ -13,6 +20,12 @@ extension _Groups on _HomeState {
           onPressed: () => run(newGroup),
           child: const Text('New group'),
         ),
+        if (!db.online)
+          OutlinedButton.icon(
+            onPressed: () => run(openShared, refresh: false),
+            icon: const Icon(Icons.lock_outline),
+            label: const Text('Encrypted groups'),
+          ),
         if (!db.online)
           OutlinedButton(
             onPressed: widget.lock,

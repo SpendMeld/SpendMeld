@@ -1,4 +1,4 @@
-import { offline } from "./finance";
+import { offline, syncBuild } from "./finance";
 import { useState } from "react";
 import { Modal } from "./core";
 function PrivateTools() {
@@ -16,11 +16,19 @@ export function Privacy() {
     return (
       <div className="notice">
         <PrivateTools />
-        <p>
-          SpendMeld works entirely on this device. There is no server login, tracking, bank connection or
-          automatic syncing. Your passphrase unlocks an encrypted local database. Group participants are
-          labels on this device.
-        </p>
+        {syncBuild ? (
+          <p>
+            Only paired groups sync using anonymous Supabase sessions. Membership, timing and IP
+            addresses can be visible to the provider. Group keys and pending changes are excluded from
+            backups. Erasing this device leaves hosted history in place.
+          </p>
+        ) : (
+          <p>
+            SpendMeld works entirely on this device. There is no server login, tracking, bank connection
+            or automatic syncing. Your passphrase unlocks an encrypted local database. Group participants
+            are labels on this device.
+          </p>
+        )}
         <p>
           Reports contain readable financial data. Only share them with people you trust. Backup files
           are encrypted. External copies are controlled by the apps or locations you choose.

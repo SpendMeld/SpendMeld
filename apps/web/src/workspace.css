@@ -73,7 +73,8 @@ dialog:has(> .preferences) {
   flex: 1;
   padding: 10px;
   background: var(--tint);
-  color: var(--accent);
+  color: var(--ink);
+  transition: none;
   border-color: transparent;
 }
 .preferences details {
@@ -225,4 +226,31 @@ dialog:has(> .preferences) {
     margin-top: 5px;
     padding-inline: 8px;
   }
+}
+
+.sync {
+  border-inline-start: 4px solid #7365e8;
+  overflow-wrap: anywhere;
+}
+.sync article {
+  margin-top: 20px;
+  border-top: 1px solid var(--border);
+  padding: 14px 0;
+}
+.sync .line,
+.sync .actions {
+  gap: 10px;
+  margin-block: 10px;
+  flex-wrap: wrap;
+}
+.sync-invite {
+  max-width: 360px;
+  margin: 18px auto;
+}
+.sync-invite canvas {
+  display: block;
+  width: min(100%, 240px);
+  height: auto;
+  border-radius: 16px;
+  margin: 0 auto 12px;
 }

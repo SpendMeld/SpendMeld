@@ -54,6 +54,7 @@ const sheet = structure.extend({
 });
 type Book = z.infer<typeof sheet>;
 const bookSchema = sheet.extend({
+  sync: z.string().optional(),
   ledgers: z.record(z.string().regex(/^[A-Z]{3}$/), sheet).default({}),
 });
 type All = z.infer<typeof bookSchema>;
@@ -114,6 +115,7 @@ export async function enter(pass: string, name?: string, file?: File): Promise<U
         rules: [],
       })
     : await unlock(pass, file ? JSON.parse(await file.text()) : original, validate);
+  if (file && loaded.state.sync) throw Error("Restore a personal export without device keys.");
   const changed = [loaded.state, ...Object.values(loaded.state.ledgers)].map(due).some(Boolean);
   const next = changed ? await seal(loaded.state, loaded.key, loaded.box.salt) : loaded;
   if (!original || changed) await commit(original?.iv, next.box);
@@ -126,10 +128,30 @@ export function lock() {
   vault = undefined;
   window.dispatchEvent(new Event("signedout"));
 }
+export function groupSnapshot() {
+  if (!vault) throw Error("Unlock first.");
+  return vault.state.sync;
+}
+export function saveGroupSnapshot(sync: string) {
+  const start = generation;
+  const task = queue.then(async () => {
+    const open = vault;
+    if (!open || start !== generation) throw Error("Vault locked");
+    const next = await seal({ ...open.state, sync }, open.key, open.box.salt);
+    if (start !== generation) throw Error("Vault locked");
+    await commit(open.box.iv, next.box);
+    if (start === generation) vault = next;
+  });
+  queue = task.catch(() => {});
+  return task;
+}
 export async function backup() {
   if (!vault) throw Error("Unlock first.");
+  const personal = { ...vault.state };
+  delete personal.sync;
+  const output = vault.state.sync ? (await seal(personal, vault.key, vault.box.salt)).box : vault.box;
   await saveFile(
-    new TextEncoder().encode(JSON.stringify(vault.box)),
+    new TextEncoder().encode(JSON.stringify(output)),
     `SpendMeld-${today()}.outlay`,
     "application/octet-stream",
   );

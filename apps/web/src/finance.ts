@@ -2,7 +2,8 @@ import type { Category, Personal } from "./core";
 import { currencySchema, currencies, scale } from "../../api/src/contracts";
 export { currencies, scale };
 export const factor = () => scale(currency);
-export const mobile = import.meta.env.MODE === "offline";
+export const syncBuild = import.meta.env.MODE === "sync";
+export const mobile = syncBuild || import.meta.env.MODE === "offline";
 export const offline = mobile;
 export let currency = currencySchema.catch("INR").parse(localStorage.getItem("currency"));
 export function chooseCurrency(value: string) {

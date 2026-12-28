@@ -87,6 +87,7 @@ class Vault {
       );
       final value = jsonDecode(utf8.decode(bytes)) as RowData;
       if (format == 'outlay-2') {
+        if (restore != null) value.remove('sync');
         value['ledgers'] ??= <String, dynamic>{};
         for (final b in [value, ...(value['ledgers'] as Map).values]) {
           if (b['user']['id'] != value['user']['id'] ||
@@ -147,7 +148,14 @@ class Vault {
     await replacement.save(opened.state);
   }
 
-  Future<void> save(RowData next) async {
+  // Personal exports never carry the anonymous session, keys or group queue.
+  Future<List<int>> personalExport() async {
+    if (!state.containsKey('sync')) return file.readAsBytes();
+    final personal = {...state}..remove('sync');
+    return utf8.encode(await _encode(personal));
+  }
+
+  Future<String> _encode(RowData next) async {
     final box = await AesGcm.with256bits().encrypt(
       utf8.encode(jsonEncode(next)),
       secretKey: _key,
@@ -162,6 +170,11 @@ class Vault {
     if (encoded.length > 52 * 1024 * 1024) {
       throw const FormatException('Vault is full. Export a backup.');
     }
+    return encoded;
+  }
+
+  Future<void> save(RowData next) async {
+    final encoded = await _encode(next);
     final temp = File('${file.path}.tmp');
     await temp.writeAsString(encoded, flush: true);
     if (Platform.isIOS && format == 'cards-1') {

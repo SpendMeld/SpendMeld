@@ -56,7 +56,15 @@ import {
 import { Privacy, PrivacyLink } from "./privacy";
 import { Login, EntryForm } from "./forms";
 
-import { offline, type Wallet, type Statement, monthTitle, categoryRows, shiftMonth } from "./finance";
+import {
+  offline,
+  syncBuild,
+  type Wallet,
+  type Statement,
+  monthTitle,
+  categoryRows,
+  shiftMonth,
+} from "./finance";
 
 import { Metrics, Charts, Calendar, Row } from "./insights";
 import { VaultGate, DeviceSettings, useAutoLock } from "./device";
@@ -264,7 +272,13 @@ function Dashboard({ user: initial }: { user: User }) {
         <div className="spacer" />
         <div className="mode">
           {offline ? <ShieldCheck /> : <Cloud />}
-          {offline ? "Device only" : mobile ? "Connected" : "Web workspace"}
+          {syncBuild
+            ? "Private vault"
+            : offline
+              ? "Device only"
+              : mobile
+                ? "Connected"
+                : "Web workspace"}
         </div>
         <div className="tools">
           <button

@@ -21,6 +21,7 @@ coverage/
 keystore.properties
 **/symlinks/
 dist-mobile/
+dist-sync/
 !.env.prod.example
 *TestUser*.sql
 *.outlay

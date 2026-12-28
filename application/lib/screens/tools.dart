@@ -218,7 +218,7 @@ extension _Tools on _HomeState {
       ],
       hint: db.online
           ? 'Shared records may remain anonymized. For a social account, sign in again and type DELETE within five minutes.'
-          : 'Export your encrypted backup first. This cannot be undone.',
+          : 'Group keys and pending changes cannot be restored from a backup. Erasing does not delete hosted history.',
       submit: 'Delete permanently',
     );
     if (d == null) return;
@@ -229,6 +229,13 @@ extension _Tools on _HomeState {
       final f = db.vault!.file;
       await Vault.open(f, d['password']!);
       await f.delete();
+      if (db.vault!.state.containsKey('sync')) {
+        try {
+          await GroupKey.erase(db.me);
+        } catch (_) {
+          /* The encrypted state has already been erased. */
+        }
+      }
     }
     try {
       if (await locker.exists()) await locker.delete();
