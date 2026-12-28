@@ -19,3 +19,5 @@
 !deploy/
 !deploy/Caddyfile
 !deploy/nginx.conf
+!deploy/relay/
+!deploy/relay/server.mjs

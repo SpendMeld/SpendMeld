@@ -31,7 +31,15 @@ type Room = {
   members: Person[];
   entries: Entry[];
 };
-type View = { me: string; status: string; rooms: Room[] };
+type View = {
+  provider?: string;
+  canPrepare?: boolean;
+  destination?: string;
+  awaitingMove?: boolean;
+  me: string;
+  status: string;
+  rooms: Room[];
+};
 type Run = (input: string) => Promise<string>;
 declare global {
   interface Window {
@@ -99,8 +107,8 @@ export function CloudGroups({ name }: { name: string }) {
         </button>
       </div>
       <p>
-        Preview · Use test data. Pair with friends through Supabase. Only paired groups sync while this
-        panel is open. Backups exclude group keys and history.
+        Preview · Use test data. Pair with friends through your chosen relay. Only paired groups sync
+        while this panel is open. Backups exclude group keys and history.
       </p>
       {open && <Panel name={name} />}
     </section>
@@ -117,8 +125,8 @@ function Panel({ name }: { name: string }) {
       const open = window.spendMeldSync;
       if (!open) throw Error();
       run.current = open(
-        import.meta.env.VITE_SUPABASE_URL,
-        import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+        import.meta.env.VITE_SYNC_URL || import.meta.env.VITE_SUPABASE_URL,
+        import.meta.env.VITE_SYNC_URL ? "" : import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
         groupSnapshot(),
         saveGroupSnapshot,
         (v) => {
@@ -159,11 +167,27 @@ function Panel({ name }: { name: string }) {
     });
     ask(undefined);
   }
+  if (view.awaitingMove)
+    return (
+      <div className="notice">
+        <strong>Switch encrypted groups to {view.destination}?</strong>
+        <p>
+          Confirm only after your operator has finished copying the groups. This keeps your existing
+          device identity and history.
+        </p>
+        <button type="button" onClick={() => execute("activate")}>
+          Switch relay
+        </button>
+        {error && <p role="alert">{error}</p>}
+      </div>
+    );
   const op = prompt?.op;
   return (
     <>
       <div className="line wrap">
-        <strong role="status">{view.status}</strong>
+        <strong role="status">
+          {view.provider} · {view.status}
+        </strong>
         <button type="button" onClick={() => execute("refresh")}>
           <RefreshCw /> Sync now
         </button>
@@ -398,10 +422,38 @@ function Panel({ name }: { name: string }) {
           </article>
         );
       })}
+      {view.canPrepare && (
+        <details>
+          <summary>Move to a self-hosted relay</summary>
+          <p>
+            {view.destination
+              ? `Prepared for ${view.destination}. Keep this vault until your operator finishes the move.`
+              : "Only use this when your group operator is migrating all groups."}
+          </p>
+          <button
+            type="button"
+            onClick={() =>
+              ask({
+                op: "prepare",
+                title: "Prepare this device",
+                hint: "Use the exact HTTPS address provided by your operator. All your paired groups will move together.",
+              })
+            }
+          >
+            Prepare this device
+          </button>
+        </details>
+      )}
       {prompt && (
         <Modal title={prompt.title} close={() => ask(undefined)}>
           <Form submit={submit} action={prompt.title}>
             {prompt.hint && <p>{prompt.hint}</p>}
+            {op === "prepare" && (
+              <label>
+                New HTTPS relay URL
+                <input type="url" name="url" required maxLength={255} defaultValue={view.destination} />
+              </label>
+            )}
             {(op === "join" || op === "create") && (
               <label>
                 Your display name

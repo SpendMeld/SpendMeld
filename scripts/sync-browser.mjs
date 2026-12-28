@@ -1,10 +1,12 @@
 // Simulate Auth and Realtime only. Use real PostgreSQL RPCs and isolated vaults.
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { chromium } from "playwright-core";
 import { resolve, sep } from "node:path";
-const root = resolve("apps/web/dist-sync");
+let root = resolve(process.env.SOURCE_BUILD);
+const gateway = "https://relay.test";
+const local = `http://127.0.0.1:${process.env.PORT}`;
 const origin = "https://spendmeld.test";
 const relay = "https://localexample.supabase.co";
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH, headless: true });
@@ -94,6 +96,17 @@ async function start(name, width) {
       if (!path.startsWith(root + sep)) return route.abort();
       return route.fulfill({ path });
     }
+    if (u.origin === gateway) {
+      // Forward to the real loopback gateway without handling credentials here.
+      try {
+        const response = await route.fetch({ url: local + u.pathname, timeout: 28000 });
+        return await route.fulfill({ response });
+      } catch {
+        // A reload or vault lock cancels any pending watch. Never log headers.
+        if (u.pathname !== "/v1/watch") errors.push("Gateway request failed");
+        return route.abort().catch(() => {});
+      }
+    }
     if (u.origin !== relay) return route.abort();
     const headers = {
       "access-control-allow-origin": origin,
@@ -140,7 +153,17 @@ async function start(name, width) {
   await wait("Net savings");
   await click("Split bills");
   await click("Open groups");
-  return { page, click, field, wait, fill, id };
+  async function reopen() {
+    await page.reload();
+    if (await page.getByRole("button", { name: "Continue to vault" }).count())
+      await click("Continue to vault");
+    await fill("Passphrase", pass);
+    await click("Unlock vault");
+    await wait("Net savings");
+    await click("Split bills");
+    await click("Open groups");
+  }
+  return { page, click, field, wait, fill, id, reopen };
 }
 try {
   const a = await start("Maya", 1200);
@@ -167,11 +190,70 @@ try {
   await b.wait("Taxi · INR 450.00");
   await b.wait("Owes INR 225.00");
   assert.equal(channels.size, 2);
+  const address = (db) =>
+    `postgresql://${process.env.PGUSER}:${process.env.PGPASSWORD}@${process.env.PGHOST}:${process.env.PGPORT}/${db}`;
+  function migrate(apply, expectError) {
+    const result = spawnSync(
+      process.execPath,
+      ["deploy/relay/migrate.mjs", ...(apply ? ["--apply"] : [])],
+      {
+        encoding: "utf8",
+        env: {
+          ...process.env,
+          SYNC_URL: gateway,
+          SOURCE_DATABASE_URL: address("source_fixture"),
+          TARGET_DATABASE_URL: address("relay_fixture"),
+        },
+      },
+    );
+    if (expectError) {
+      assert.notEqual(result.status, 0);
+      assert.ok(result.stderr.includes(expectError), result.stderr);
+    } else assert.equal(result.status, 0, result.stderr);
+  }
+  for (const d of [a, b]) {
+    await d.page.getByText("Move to a self-hosted relay").click();
+    await d.click("Prepare this device");
+    await d.fill("New HTTPS relay URL", gateway);
+    await d.page.locator("dialog button[type=submit]").click();
+    await d.page.getByText(/Prepared for https:/).waitFor();
+    if (d === a) migrate(false, "Prepare every active device");
+  }
+  migrate(false);
+  migrate(true, "Freeze both source RPCs");
+  for (const d of [a, b]) await d.click("Close groups");
+  sql("revoke execute on function public.sm_groups(jsonb),public.sm_sync(jsonb) from authenticated");
+  migrate(true);
+  migrate(true, "freshly initialized");
+  root = resolve("apps/web/dist-sync");
+  for (const d of [a, b]) {
+    await d.reopen();
+    await d.click("Switch relay");
+    await d.wait("Taxi · INR 450.00");
+    await d.page.getByText(/Self-hosted · Up to date/).waitFor();
+  }
+  await b.wait("Owes INR 225.00");
+  await b.click("Add expense");
+  await b.fill("Expense", "Lunch");
+  await b.fill("Amount · INR", "150");
+  await b.page.locator("dialog button[type=submit]").click();
+  await a.wait("Lunch · INR 150.00");
+  await a.reopen();
+  await a.wait("Taxi · INR 450.00");
+  await a.wait("Lunch · INR 150.00");
   assert.deepEqual(errors, []);
-  console.log("PASS · two browser vaults, invite, approval, automatic delivery and equal split");
+  console.log(
+    "PASS · two browser vaults, invite, live split, migration safeguards, history and post-move delivery",
+  );
 } catch (e) {
   console.error(errors);
   throw e;
 } finally {
+  await Promise.all(
+    browser
+      .contexts()
+      .flatMap((context) => context.pages())
+      .map((page) => page.unrouteAll({ behavior: "ignoreErrors" })),
+  );
   await browser.close();
 }

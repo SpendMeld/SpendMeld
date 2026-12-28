@@ -18,7 +18,7 @@ export function Privacy() {
         <PrivateTools />
         {syncBuild ? (
           <p>
-            Only paired groups sync using anonymous Supabase sessions. Membership, timing and IP
+            Only paired groups sync using device sessions on your chosen relay. Membership, timing and IP
             addresses can be visible to the provider. Group keys and pending changes are excluded from
             backups. Erasing this device leaves hosted history in place.
           </p>

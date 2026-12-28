@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
@@ -7,7 +9,7 @@ import '../data/money.dart';
 import '../data/vault.dart';
 import '../sync/codec.dart';
 import '../sync/engine.dart';
-import '../sync/relay.dart';
+import '../sync/postgres.dart';
 import '../widgets/forms.dart';
 import '../widgets/payment_dialog.dart';
 
@@ -74,37 +76,42 @@ class _SharedState extends State<SharedGroups> {
         [
           const Field(
             'url',
-            'Supabase project URL',
-            value: String.fromEnvironment('SUPABASE_URL'),
+            'Relay URL',
+            max: 255,
+            value: String.fromEnvironment(
+              'SYNC_URL',
+              defaultValue: String.fromEnvironment('SUPABASE_URL'),
+            ),
           ),
           const Field(
             'key',
             'Publishable key',
+            optional: true,
             max: 160,
             value: String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY'),
           ),
         ],
-        hint: 'Use the same trusted project as your friends. Only use an sb_publishable_ key. Never paste a secret.',
+        hint: 'For Supabase enter the project URL and publishable key. For self-hosting enter only the HTTPS relay URL. Never enter a database password.',
         submit: 'Continue',
       );
       if (config == null) return;
       url = config['url']!.trim();
       key = config['key']!.trim();
-      if (!SupabaseRelay.valid(url, key)) {
-        throw const FormatException(
-          'Check the project URL and publishable key.',
-        );
-      }
-      device = await GroupKey.read(owner, existing: false);
     }
-    if (!mounted) return;
+    final relay = groupRelay(url, key);
+    if (!resume) device = await GroupKey.read(owner, existing: false);
+    if (!mounted) {
+      relay.close();
+      return;
+    }
     engine = GroupSync(
       url,
-      SupabaseRelay(url, key),
+      relay,
       (next) async {
+        final current = jsonDecode(next)['project'] as String;
         final encrypted = await seal(device!, 'vault/$owner', {
-          'url': url,
-          'key': key,
+          'url': current,
+          'key': current == url ? key : '',
           'snapshot': next,
         });
         if (!mounted) throw StateError('Locked');
@@ -404,7 +411,7 @@ class _SharedState extends State<SharedGroups> {
               ),
               const SizedBox(height: 8),
               const Text(
-                'Preview · Use test data. Only paired groups sync with Supabase. Keep this panel open for live updates. Personal exports exclude group keys and history.',
+                'Preview · Use test data. Only paired groups sync with your chosen relay. Keep this panel open for live updates. Personal exports exclude group keys and history.',
               ),
               if (busy && ModalRoute.isCurrentOf(context) == true)
                 const LinearProgressIndicator(),
@@ -423,7 +430,7 @@ class _SharedState extends State<SharedGroups> {
                   primary: true,
                 )
               else ...[
-                Text(view['status']),
+                Text('${view['provider']} · ${view['status']}'),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -438,6 +445,47 @@ class _SharedState extends State<SharedGroups> {
                   ],
                 ),
                 for (final room in rows(view['rooms'])) group(room),
+                if (view['canPrepare'] == true)
+                  ExpansionTile(
+                    title: const Text('Move to a self-hosted relay'),
+                    subtitle: Text(
+                      view['destination'] ??
+                          'Only when your group operator is migrating',
+                    ),
+                    children: [
+                      action('Prepare this device', () async {
+                        final result = await ask(
+                          context,
+                          'Prepare this device',
+                          [
+                            Field(
+                              'url',
+                              'New HTTPS relay URL',
+                              max: 255,
+                              value: view['destination'] ?? '',
+                            ),
+                          ],
+                          hint: 'Use the exact address given by your operator. This prepares all your encrypted groups. Keep this vault.',
+                          submit: 'Prepare',
+                        );
+                        if (result != null) {
+                          await engine!.run({'op': 'prepare', ...result});
+                        }
+                      }),
+                      if (view['destination'] != null)
+                        action('Switch relay', () async {
+                          final ok = await ask(
+                            context,
+                            'Switch relay',
+                            [],
+                            hint:
+                                'Switch all paired groups to ${view['destination']}? Continue only after the operator confirms the copy.',
+                            submit: 'Switch',
+                          );
+                          if (ok != null) await engine!.run({'op': 'activate'});
+                        }),
+                    ],
+                  ),
               ],
             ],
           ),

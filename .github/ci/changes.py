@@ -11,14 +11,14 @@ def select(paths, full=False):
     sync = full
     application = False
     for path in paths:
-        if path.startswith(("deploy/supabase/", "application/lib/sync/", "application/tool/")) or path in {
+        if path.startswith(("deploy/supabase/", "deploy/relay/", "application/lib/sync/", "application/tool/")) or path in {
             ".github/ci/check-sync.sh", "scripts/sync-browser.mjs",
             "apps/web/src/cloudGroups.tsx", "apps/web/vite.config.ts", "apps/web/src/local.ts",
             "application/lib/data/money.dart", "application/lib/screens/shared_groups.dart",
             "application/pubspec.yaml", "application/pubspec.lock"
         }:
             sync = True
-        if path.startswith("deploy/supabase/"):
+        if path.startswith(("deploy/supabase/", "deploy/relay/")):
             continue
         if path.startswith("application/"):
             application = mobile = True

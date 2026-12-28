@@ -6,7 +6,7 @@ SpendMeld lets you track personal spending and divide shared costs. The first ch
 | --- | --- | --- | --- |
 | Private income, spending and budgets | Flutter **Continue offline** or standalone web vault | Encrypted app file or browser IndexedDB | Read, add and export records locally |
 | A group managed by one person | Local **Split bills → New group** | Same local book. Other people are labels | Local splits continue |
-| Friends with separate private ledgers | Flutter device vault or static sync web build → **Split bills → Encrypted groups** | Member vaults plus encrypted events in a dedicated Supabase project | Approved members can queue changes. Reopen the panel when connected |
+| Friends with separate private ledgers | Flutter device vault or static sync web build → **Split bills → Encrypted groups** | Member vaults plus encrypted events in Supabase or a dedicated PostgreSQL relay | Approved members can queue changes. Reopen the panel when connected |
 | Accounts, multiple payers and richer splits | Flutter **Use remote database** or regular web sign-in | Operator's Node API and PostgreSQL | Reconnect to the workspace and check recent activity before retrying |
 
 For a small group without a dedicated Node server, start with the [encrypted groups walkthrough](ENCRYPTED_GROUPS.md). For a full workspace use the [Docker setup guide](SpendMeld-Setup.md). The encrypted route is an opt-in preview for synthetic data.
@@ -29,6 +29,10 @@ flowchart TD
   Sync -->|Authenticated RPC| PG["Supabase Postgres"]
   PG -->|Recipient wakeup| Realtime["Realtime"]
   Realtime -->|WSS| Sync
+  Sync -->|Self-hosted| Gateway["HTTPS group gateway"]
+  Gateway -->|Device and group RPCs| Private[("Dedicated PostgreSQL")]
+  Private -->|Notify| Gateway
+  Gateway -->|Long poll| Sync
   HTTPS --> Proxy["NGINX"]
   Proxy --> UI["Compiled web assets"]
   Proxy -->|API| API["Node and Express"]
@@ -121,7 +125,7 @@ Use the same server and currency. Ordinary local groups remain local. Connected 
 ```mermaid
 sequenceDiagram
   participant A as Owner vault
-  participant S as Supabase
+  participant S as Group relay
   participant B as Friend vault
   A->>S: Create room and register one-time invite
   A-->>B: Send invitation privately or show QR
@@ -138,7 +142,7 @@ sequenceDiagram
   B->>B: Verify, decrypt and recalculate
 ```
 
-The QR starts pairing. Later edits need a network path to the relay. Both members can connect at different times. A missing notification is recoverable through the stored sequence. Nobody receives updates on a fully disconnected device. See [delivery and storage](ENCRYPTED_GROUPS.md#delivery-and-storage).
+Choose [Supabase](ENCRYPTED_GROUPS.md) or the [self-hosted PostgreSQL gateway](SELF_HOSTED_GROUPS.md). The QR starts pairing. Later edits need a network path to the relay. Both members can connect at different times. A missing notification is recoverable through the stored sequence. Nobody receives updates on a fully disconnected device. See [delivery and storage](ENCRYPTED_GROUPS.md#delivery-and-storage).
 
 ## Development and operations
 

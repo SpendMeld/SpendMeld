@@ -52,7 +52,9 @@ export function Choice({ ready }: { ready: () => void }) {
         <Brand />
         <HardDrive />
         <h1>{syncBuild ? "Private vault" : "Offline vault"}</h1>
-        {syncBuild && <p>Optional encrypted group sharing via Supabase. Personal records stay here.</p>}
+        {syncBuild && (
+          <p>Optional encrypted group sharing through your chosen relay. Personal records stay here.</p>
+        )}
         <p>Open a local vault or restore an encrypted export.</p>
         <button type="button" className="primary" onClick={ready}>
           {syncBuild ? "Continue to vault" : "Continue offline"}

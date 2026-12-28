@@ -63,7 +63,7 @@ target.build_configurations.each do |config|
 end
 p.save
 RUBY
-flutter build ipa --release --no-pub --dart-define="API_URL=$API_URL" --dart-define="SUPABASE_URL=${SUPABASE_URL:-}" --dart-define="SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY:-}" --export-options-plist="$tmp/export.plist"
+flutter build ipa --release --no-pub --dart-define="API_URL=$API_URL" --dart-define="SYNC_URL=${SYNC_URL:-${SUPABASE_URL:-}}" --dart-define="SUPABASE_URL=${SUPABASE_URL:-}" --dart-define="SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY:-}" --export-options-plist="$tmp/export.plist"
 cp build/ios/ipa/*.ipa "../out/SpendMeld-$TAG-ios.ipa"
 unzip -q "../out/SpendMeld-$TAG-ios.ipa" -d "$tmp/verify"
 codesign --verify --deep --strict "$tmp/verify/Payload/"*.app

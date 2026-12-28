@@ -8,7 +8,7 @@ printf %s "$STORE" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
 unset STORE
 flutter config --jdk-dir="$JAVA_HOME"
 for kind in apk appbundle; do
-  flutter build "$kind" --no-pub --release --dart-define="API_URL=$API_URL" --dart-define="SUPABASE_URL=${SUPABASE_URL:-}" --dart-define="SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY:-}"
+  flutter build "$kind" --no-pub --release --dart-define="API_URL=$API_URL" --dart-define="SYNC_URL=${SYNC_URL:-${SUPABASE_URL:-}}" --dart-define="SUPABASE_URL=${SUPABASE_URL:-}" --dart-define="SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY:-}"
 done
 mkdir ../out
 cp build/app/outputs/flutter-apk/app-release.apk "../out/SpendMeld-$TAG-android.apk"

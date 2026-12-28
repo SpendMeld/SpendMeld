@@ -1,0 +1,38 @@
+name: spendmeld-relay
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: groups
+      POSTGRES_PASSWORD: ${PGOWNER_PASSWORD:?Set PGOWNER_PASSWORD}
+      RELAY_PASSWORD: ${RELAY_PASSWORD:?Set RELAY_PASSWORD}
+    volumes:
+      - groups:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/01-relay.sql:ro
+      - ./setup.sql:/opt/spendmeld/relay/setup.sql:ro
+      - ../supabase/groups.sql:/opt/spendmeld/supabase/groups.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "groups"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  relay:
+    build:
+      context: ../..
+      dockerfile: deploy/relay/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      RELAY_DATABASE_URL: postgresql://sm_relay:${RELAY_PASSWORD:?Set RELAY_PASSWORD}@db:5432/groups
+      RELAY_WEB_ORIGIN: ${RELAY_WEB_ORIGIN:-}
+      RELAY_TRUST_PROXY: ${RELAY_TRUST_PROXY:-0}
+    ports:
+      - "127.0.0.1:8787:8787"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+volumes:
+  groups:

@@ -10,6 +10,7 @@ from changes import select, changed_paths
 class Routing(unittest.TestCase):
     def test_relay(self):
         schema = select(["deploy/supabase/groups.sql"])
+        self.assertEqual(schema, select(["deploy/relay/server.mjs"]))
         self.assertTrue(schema["sync"])
         self.assertFalse(schema["mobile"] or schema["api"] or schema["web"])
         self.assertTrue(select(["application/lib/sync/codec.dart"])["sync"])

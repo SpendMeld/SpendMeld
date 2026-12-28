@@ -1,16 +1,18 @@
 # Encrypted groups
 
-**Opt-in preview for test data.** Flutter device vaults and the static sync web build use the same Supabase project. Only groups created or joined in this panel share updates. Existing groups, personal expenses, income, account numbers, cards, reports and budgets stay separate.
+**Opt-in preview for test data.** Flutter device vaults and the static sync web build use the same relay. Choose a Supabase project or a [self-hosted PostgreSQL gateway](SELF_HOSTED_GROUPS.md). Only groups created or joined in this panel share updates. Existing groups, personal expenses, income, account numbers, cards, reports and budgets stay separate.
 
 [Project workflow and architecture](PROJECT_WORKFLOW.md) · [SQL migration](../deploy/supabase/groups.sql) · [Shared engine](../application/lib/sync) · [Security](SECURITY.md)
 
 ## Joining a friend's group
 
-Use the same relay as the owner. You do not need a Supabase account, a new project or your friend's vault password. On a device that asks for setup, get the project URL and **publishable** key from the owner. The invitation identifies the project but does not include the publishable key. If a device already uses a different project, keep its vault intact.
+Use the same relay as the owner. You do not need a Supabase account, a new project or your friend's vault password. On a device that asks for setup, get the Supabase project URL and **publishable** key from the owner or enter just the trusted self-hosted gateway URL. The invitation identifies the project but does not include the publishable key. If a device already uses a different project, keep its vault intact. To move existing groups, follow the [coordinated migration](SELF_HOSTED_GROUPS.md#move-existing-supabase-groups).
 
 Open **Split bills → Encrypted groups** in the device vault or sync web app, then follow [Pair two friends](#pair-two-friends). Keep both panels open while comparing codes. A join request can arrive before the first live subscription is ready. If the owner sees no request, use **Sync now** before creating another invite.
 
 ## Set up the relay once
+
+The following steps use Supabase. For self-hosting, follow the [separate setup guide](SELF_HOSTED_GROUPS.md#start-a-fresh-relay).
 
 1. Create a dedicated project in the [Supabase dashboard](https://supabase.com/dashboard). Review the [free plan limits](https://supabase.com/pricing), project inactivity policy, storage and Realtime quotas before inviting anyone. No separate Node server or Edge Function is required for this path. Avoid paid upgrades unless explicitly budgeted.
 2. In Authentication enable [anonymous sign-ins](https://supabase.com/docs/guides/auth/auth-anonymous). Use a separate project because anonymous sessions get the authenticated role. Review existing grants before allowing anonymous sign-in. Keep registration rate limits enabled. These clients do not implement a CAPTCHA challenge.
@@ -44,7 +46,7 @@ The relay uses anonymous sessions. A password protection advisory concerns passw
 
 ### Android and iOS
 
-Inside a Flutter device vault open **Split bills → Encrypted groups → Set up sync**, or **Settings → Privacy and data → Encrypted groups**. Enter the two public project settings. Creating or joining a group saves this identity. Use the same project on every member's device. A configured vault is tied to that project. Switching to a regular SpendMeld workspace does not move these records.
+Inside a Flutter device vault open **Split bills → Encrypted groups → Set up sync**, or **Settings → Privacy and data → Encrypted groups**. For Supabase enter the two public project settings. With a self-hosted gateway use the HTTPS origin and a blank key. Creating or joining a group saves this identity. Use the same project on every member's device. A configured vault is tied to that project. Switching to a regular SpendMeld workspace does not move these records.
 
 For development, set the public values in two environment variables and run the following from the repository root.
 
@@ -100,7 +102,7 @@ flowchart TD
   Fetch -->|Still authorized| Queue
   Version -->|Yes| Commit["Lock room and append once"]
   Commit --> Ack["Read back by event ID"]
-  Commit --> Wake["Recipient wakeup via Realtime"]
+  Commit --> Wake["Recipient notification"]
   Wake --> FetchPeer["Pull after saved position"]
   Ack --> Verify["Verify signatures and decrypt"]
   FetchPeer --> Verify
@@ -108,7 +110,7 @@ flowchart TD
   Replay --> Cache["Persist position and balances"]
 ```
 
-The [engine](../application/lib/sync/engine.dart) serializes writes. It pushes up to 16 changes and retrieves up to 64 records per page. A pending change is removed after verified readback. Reusing an event ID by the same sender is idempotent. Another actor cannot claim an existing ID. The panel checks on opening, on a Realtime wakeup, on manual refresh and once per minute while open. There is no operating system background service.
+The [engine](../application/lib/sync/engine.dart) serializes writes. It pushes up to 16 changes and retrieves up to 64 records per page. A pending change is removed after verified readback. Reusing an event ID by the same sender is idempotent. Another actor cannot claim an existing ID. The panel checks on opening, on a relay notification, on manual refresh and once per minute while open. There is no operating system background service.
 
 The [ledger](../application/lib/sync/ledger.dart) uses integer minor units and deterministic rounding. The recorder pays the bill, divided equally among active members. Authors may edit or void their own current bills. Edits retain the original date and participants. Corrections append events. Voiding leaves history intact. A repayment requires an existing debt and credit. Only the recipient can accept or decline it. Acceptance rechecks both balances. Invalid records and stale corrections count as ignored changes. Compare recent activity before submitting a correction.
 
@@ -116,7 +118,7 @@ The [ledger](../application/lib/sync/ledger.dart) uses integer minor units and d
 
 The two public entry points use caller privileges. They delegate to checked private routines resolved when the SQL is installed. Only those private routines have elevated privileges. Clients have no schema access or direct grants to the event tables.
 
-The [Supabase adapter](../application/lib/sync/relay.dart) uses a publishable client key and an authenticated device session. The SDK handles sign-in, refresh and WebSocket setup. Each RPC accepts one JSON argument named `cmd`.
+The [self-hosted adapter](../application/lib/sync/postgres.dart) uses an HTTPS device session and long polling. See [gateway endpoints](SELF_HOSTED_GROUPS.md#how-it-works). The [Supabase adapter](../application/lib/sync/relay.dart) uses a publishable client key and an authenticated device session. The SDK handles sign-in, refresh and WebSocket setup. Each RPC accepts one JSON argument named `cmd`.
 
 | Interface | Inputs | Server responsibility |
 | --- | --- | --- |
@@ -177,7 +179,7 @@ bash .github/ci/check-sync.sh
 CHROME_PATH=/usr/bin/google-chrome bash .github/ci/check-sync.sh --browser
 ```
 
-The harness uses an isolated loopback PostgreSQL cluster, local test identities and a random password. It applies the real schema twice. The Dart test exercises three clients, unauthorized reads, restarts, corrections, duplicate delivery, settlements, corrupt records and revocation. The browser check builds with synthetic settings and pairs two isolated Chromium vaults through simulated Auth and WebSocket frames backed by the real RPCs. It replaces the local `dist-sync` directory. Rebuild with your public settings before deployment.
+Both checks need Node dependencies. The harness uses an isolated loopback PostgreSQL cluster, local test identities and a random password. It applies the real schema twice. The Dart test exercises three clients, unauthorized reads, restarts, corrections, duplicate delivery, settlements, corrupt records and revocation. The browser check builds with synthetic settings and pairs two isolated Chromium vaults through simulated Auth and WebSocket frames backed by the real RPCs. It then moves both vaults to a real self-hosted gateway in the test cluster, checks history and sends another bill. It replaces the local `dist-sync` directory. Rebuild with your public settings before deployment.
 
 Repeat the walkthrough on a disposable hosted project using two physical devices and a browser. Test lock and reopen, token refresh, network changes, interrupted uploads, and removal. Check that event payloads are ciphertext and another identity cannot read a recipient's wakeups. Confirm logs exclude personal data. Local tests cannot validate the hosted provider or hardware key stores.
 
@@ -188,6 +190,6 @@ Repeat the walkthrough on a disposable hosted project using two physical devices
 | Web panel is missing | Build and serve the sync profile. Verify the served origin and bundle versions |
 | Pending join | Confirm the project reference, invitation age and owner approval. Cancel an incorrect request before inviting again |
 | Sync paused | Check anonymous sign-in, project status, quotas, network and grants. Preserve pending changes |
-| Manual refresh works but live delivery fails | Verify the publication, recipient policy and WSS access through your proxy |
+| Manual refresh works but live delivery fails | Check Supabase publication, policy and WSS access or the self-hosted listener and proxy timeouts |
 | Device key unavailable | Unlock the original device. Verify signing and Keychain access on iOS. Avoid overwriting an existing key |
 | Access ended | Verify removal with the owner. Rejoining needs a fresh invitation and approval |

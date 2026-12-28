@@ -6,7 +6,7 @@ Enable private vulnerability reporting on the repository before launch and publi
 
 ## Encrypted groups preview
 
-Use a dedicated Supabase project and a publishable client key only. Compare the pairing code directly with the intended person before approving access to full group history. Revocation protects future updates. Members may keep previous copies. The relay can observe metadata and the application protocol has not been independently audited. Use test data and check [storage, key loss and deployment limits](ENCRYPTED_GROUPS.md#security-and-limitations) before rollout.
+Use a dedicated Supabase project with a publishable key or a [self-hosted relay](SELF_HOSTED_GROUPS.md) with an HTTPS origin. Keep PostgreSQL credentials on the server. Self-hosted device credentials persist in the encrypted vault until revoked. The workspace session expiry below applies to the connected API. Compare the pairing code directly with the intended person before approving access to full group history. Revocation protects future updates. Members may keep previous copies. The relay can observe metadata and the application protocol has not been independently audited. Use test data and check [storage, key loss and deployment limits](ENCRYPTED_GROUPS.md#security-and-limitations) before rollout.
 
 ## Controls in this release
 

@@ -12,7 +12,7 @@ Use **CC Manager** to track statements, **Finance Assistant** for on-device ques
 
 In a Flutter device vault or the optional **sync web build**, open **Split bills → Encrypted groups**. Create a group, send a one-use invite, compare codes with your friend and approve the request. Your device encrypts group changes before sending them. Existing books and groups stay separate. While the panel is open, online members receive updates automatically. Offline changes wait for a connection.
 
-This preview needs one shared Supabase project. Use test data until you complete the security and device checks in the [setup guide](Docs/ENCRYPTED_GROUPS.md).
+Choose a Supabase project or a [self-hosted PostgreSQL relay](Docs/SELF_HOSTED_GROUPS.md). The guide includes Docker Compose, configuration and migration for existing groups. Use test data until you complete the security and device checks in the [setup guide](Docs/ENCRYPTED_GROUPS.md).
 
 ## Install SpendMeld
 

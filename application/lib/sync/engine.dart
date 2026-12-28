@@ -5,12 +5,13 @@ import '../data/money.dart';
 import 'codec.dart';
 import 'ledger.dart';
 import 'relay.dart';
+import 'postgres.dart';
 
 RowData _copy(RowData value) => jsonDecode(jsonEncode(value));
 
 class GroupSync {
-  final String project;
-  final Relay relay;
+  String project;
+  Relay relay;
   final Future<void> Function(String) persist;
   final void Function(RowData) update;
   final RowData data;
@@ -25,10 +26,12 @@ class GroupSync {
   ) : data = snapshot == null
           ? {'project': project, 'seed': secret(), 'rooms': []}
           : jsonDecode(snapshot) {
-    if (data['project'] != project) {
+    if (_awaitingMove &&
+        (data['move']?['url'] != project || relay is! PostgresRelay)) {
       throw const FormatException('Reopen the original sync project.');
     }
   }
+  bool get _awaitingMove => data['project'] != project;
   bool _closed = false, _connected = false, _queued = false, _again = false;
   Timer? _poll;
   Future<void> _tail = Future.value();
@@ -43,7 +46,7 @@ class GroupSync {
   void start() {
     _emit();
     _poll = Timer.periodic(const Duration(minutes: 1), (_) => wake());
-    if (data['session'] != null) wake();
+    if (data['session'] != null && !_awaitingMove) wake();
   }
 
   Future<void> _save() async {
@@ -95,9 +98,10 @@ class GroupSync {
 
   Future<void> _connect() async {
     if (_connected) return;
-    final id = await relay
+    final current = relay;
+    final id = await current
         .connect(data['session'], (session) {
-          if (_closed || session == data['session']) return;
+          if (_closed || current != relay || session == data['session']) return;
           data['session'] = session;
           if (_connected) wake();
         }, wake)
@@ -112,6 +116,11 @@ class GroupSync {
 
   Future<void> _execute(RowData cmd) async {
     final op = cmd['op'];
+    if (op == 'activate') return _activate();
+    if (_awaitingMove) {
+      throw const FormatException('Confirm the prepared relay first.');
+    }
+    if (op == 'prepare') return _prepare((cmd['url'] as String).trim());
     if (op == 'refresh') {
       if (data['session'] == null) return;
       await _connect();
@@ -171,6 +180,95 @@ class GroupSync {
     wake();
   }
 
+  // Register a digest through the original authenticated connection. The
+  // independent destination credential never goes through the old provider.
+  Future<void> _prepare(String url) async {
+    final active = rooms.where((r) => r['status'] == 'active');
+    if (relay is! SupabaseRelay || !validGateway(url) || active.isEmpty) {
+      throw const FormatException('Enter the HTTPS origin of your new relay.');
+    }
+    if (rooms.any(
+      (r) =>
+          r['status'] == 'waiting' ||
+          r['invite'] != null ||
+          r['staged'] != null ||
+          r['outbox'].isNotEmpty,
+    )) {
+      throw const FormatException(
+        'Sync pending bills and finish or cancel invitations first.',
+      );
+    }
+    await _connect();
+    final token = data['move']?['url'] == url
+        ? data['move']['token'] as String
+        : transferSecret();
+    final reply = await relay.call('sm_groups', {
+      'gid': active.first['gid'],
+      'op': 'prepare',
+      'destination': url,
+      'digest': transferDigest(token),
+    });
+    if (reply['prepared'] != true) {
+      throw const FormatException('Check the source migration schema.');
+    }
+    data['move'] = {'url': url, 'token': token};
+    status = 'Device prepared · Keep using this vault';
+  }
+
+  Future<void> _activate() async {
+    final move = data['move'];
+    if (move == null || (_awaitingMove && project != move['url'])) {
+      throw const FormatException('Prepare this device before switching.');
+    }
+    final target = PostgresRelay(move['url']);
+    try {
+      final id = await target.connect(move['token'], (_) {}, wake);
+      if (id != me) throw const FormatException('Device identity changed.');
+      // Never replace a working vault on an empty, stale or unrelated server.
+      for (final room in rooms) {
+        if (room['status'] == 'unavailable') continue;
+        final check = await target.call('sm_sync', {
+          'gid': room['gid'],
+          'revision': room['revision'],
+          'cursor': room['cursor'],
+          'push': [],
+        });
+        if (room['status'] != 'active' ||
+            check['status'] != 'active' ||
+            check['owner'] != room['owner'] ||
+            check['revision'] < room['revision'] ||
+            check['head'] < room['cursor'] ||
+            room['staged'] != null ||
+            room['invite'] != null) {
+          throw const FormatException(
+            'Check the migration and existing memberships.',
+          );
+        }
+      }
+      if (_closed) throw StateError('Locked');
+      final next = _copy(data)
+        ..remove('move')
+        ..['project'] = target.url
+        ..['session'] = move['token'];
+      final snapshot = jsonEncode(next);
+      await persist(snapshot);
+      if (_closed) throw StateError('Locked');
+      relay.close();
+      relay = target;
+      project = target.url;
+      data
+        ..clear()
+        ..addAll(next);
+      _saved = snapshot;
+      _connected = true;
+      status = 'Connected to self-hosted relay';
+      wake();
+    } catch (_) {
+      target.close();
+      rethrow;
+    }
+  }
+
   Future<void> _enrol(RowData cmd) async {
     final name = (cmd['name'] as String).trim();
     if (name.isEmpty || name.length > 40) {
@@ -217,7 +315,7 @@ class GroupSync {
     final fields = (cmd['code'] as String).trim().split('.');
     if (fields.length != 5 ||
         fields[0] != 'SM1' ||
-        fields[1] != Uri.parse(project).host.split('.').first ||
+        fields[1] != invitationScope(project) ||
         fields[3].length != 44 ||
         fields[4].length != 44) {
       throw const FormatException('Check the invite and sync project.');
@@ -275,8 +373,7 @@ class GroupSync {
       _clearInvite(room);
       if (op == 'invite') {
         room['inviteSeed'] = seed;
-        room['invite'] =
-            'SM1.${Uri.parse(project).host.split('.').first}.$gid.$token.$key';
+        room['invite'] = 'SM1.${invitationScope(project)}.$gid.$token.$key';
       }
       return;
     }
@@ -460,6 +557,11 @@ class GroupSync {
   }
 
   RowData view() => {
+    'provider': relay is PostgresRelay ? 'Self-hosted' : 'Supabase',
+    'destination': data['move']?['url'],
+    'awaitingMove': _awaitingMove,
+    'canPrepare':
+        relay is SupabaseRelay && rooms.any((r) => r['status'] == 'active'),
     'status': status,
     'me': data['me'],
     'rooms': [for (final r in rooms) _viewRoom(r)],

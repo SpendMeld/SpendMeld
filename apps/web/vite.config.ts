@@ -5,16 +5,34 @@ import { defineConfig, loadEnv } from "vite";
 export default defineConfig(({ mode, command }) => {
   const sync = mode === "sync";
   const env = loadEnv(mode, process.cwd());
-  const url = env.VITE_SUPABASE_URL;
+  const gateway = env.VITE_SYNC_URL;
+  const url = gateway || env.VITE_SUPABASE_URL;
+  const validGateway = (value: string) => {
+    try {
+      const origin = new URL(value);
+      return (
+        value.length <= 255 &&
+        (origin.protocol === "https:" ||
+          (origin.protocol === "http:" && ["127.0.0.1", "localhost"].includes(origin.hostname))) &&
+        origin.origin === value &&
+        /^[a-z0-9.-]+$/.test(origin.hostname) &&
+        !origin.hostname.endsWith(".supabase.co")
+      );
+    } catch {
+      return false;
+    }
+  };
   if (
     sync &&
     (command !== "build" ||
-      !/^https:\/\/[a-z0-9]{12,32}\.supabase\.co$/.test(url ?? "") ||
-      !/^sb_publishable_[A-Za-z0-9_-]{12,128}$/.test(env.VITE_SUPABASE_PUBLISHABLE_KEY ?? ""))
+      (gateway
+        ? !validGateway(gateway) || !!env.VITE_SUPABASE_URL || !!env.VITE_SUPABASE_PUBLISHABLE_KEY
+        : !/^https:\/\/[a-z0-9]{12,32}\.supabase\.co$/.test(url ?? "") ||
+          !/^sb_publishable_[A-Za-z0-9_-]{12,128}$/.test(env.VITE_SUPABASE_PUBLISHABLE_KEY ?? "")))
   ) {
-    throw Error("Use a hosted VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY");
+    throw Error("Use VITE_SYNC_URL alone, or VITE_SUPABASE_URL with VITE_SUPABASE_PUBLISHABLE_KEY");
   }
-  const connect = sync ? `${url} ${url.replace("https:", "wss:")}` : "'none'";
+  const connect = sync ? gateway || `${url} ${url.replace("https:", "wss:")}` : "'none'";
   return {
     server: { strictPort: true, proxy: { "/api": "http://127.0.0.1:3000" } },
     build: {

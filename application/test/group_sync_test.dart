@@ -8,10 +8,45 @@ import 'package:spendmeld/data/vault.dart';
 import 'package:spendmeld/sync/codec.dart';
 import 'package:spendmeld/sync/ledger.dart';
 import 'package:spendmeld/sync/relay.dart';
+import 'package:spendmeld/sync/postgres.dart';
 import 'package:spendmeld/screens/shared_groups.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  test('selects one relay and keeps self-hosted origins isolated', () {
+    const url = 'https://sync.example.org',
+        key = 'sb_publishable_examplelocaltest';
+    final own = groupRelay(url, '');
+    expect(own, isA<PostgresRelay>());
+    own.close();
+    final hosted = groupRelay('https://localexample.supabase.co', key);
+    expect(hosted, isA<SupabaseRelay>());
+    hosted.close();
+    expect(invitationScope('https://localexample.supabase.co'), 'localexample');
+    expect(
+      invitationScope(url),
+      isNot(invitationScope('https://sync.example.com')),
+    );
+    expect(invitationScope(url), isNot(invitationScope('$url:8443')));
+    expect(() => groupRelay(url, key), throwsFormatException);
+    for (final bad in [
+      'http://remote.test',
+      'postgresql://db/a',
+      'https://u:p@host',
+      'https://localexample.supabase.co',
+      '$url/',
+      '$url?secret=x',
+      '$url#secret',
+      '$url:99999',
+    ]) {
+      expect(validGateway(bad), isFalse, reason: bad);
+    }
+    final token = transferSecret();
+    expect(token, hasLength(43));
+    expect(transferDigest(token), hasLength(64));
+    expect(transferDigest(token), isNot(transferDigest(transferSecret())));
+  });
+
   test('pairing code binds the signer and the group', () async {
     final a = secret(), b = secret(), g = uid(), m = uid();
     final left = await memberKey(a, await invitePublic(b), g, m);

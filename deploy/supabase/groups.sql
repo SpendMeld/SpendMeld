@@ -61,6 +61,7 @@ drop policy if exists sm_read_own on public.sm_wakes;
 create policy sm_read_own on public.sm_wakes for select to authenticated
   using (recipient = (select auth.uid()));
 do $$ begin
+  if current_setting('spendmeld.backend', true) = 'postgres' then return; end if;
   if not exists (select from pg_publication_tables where pubname='supabase_realtime'
     and schemaname='public' and tablename='sm_wakes') then
     alter publication supabase_realtime add table public.sm_wakes;
@@ -75,6 +76,13 @@ returns void language sql set search_path='' as $$
 $$;
 revoke all on function sm_private.wake(uuid,uuid) from public, anon, authenticated;
 
+-- A device can authorize its own move. No Supabase sessions are exported.
+create table if not exists sm_private.transfers (
+  member uuid primary key references auth.users(id) on delete cascade,
+  destination text not null,
+  digest text unique not null
+);
+revoke all on sm_private.transfers from public, anon, authenticated;
 create or replace function sm_private.sm_groups(cmd jsonb)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare
@@ -87,6 +95,16 @@ declare
 begin
   if me is null or g is null or octet_length(cmd::text)>524288 then raise exception 'Invalid request'; end if;
   perform sm_private.throttle(me);
+  if op='prepare' then
+    if not exists (select from sm_private.members where member=me and gid=g)
+      or coalesce(cmd->>'digest','') !~ '^[0-9a-f]{64}$'
+      or coalesce(length(cmd->>'destination'),0) not between 8 and 255
+      then raise exception 'Invalid transfer'; end if;
+    insert into sm_private.transfers(member,destination,digest)
+      values(me,cmd->>'destination',cmd->>'digest')
+      on conflict(member) do update set destination=excluded.destination,digest=excluded.digest;
+    return jsonb_build_object('prepared',true);
+  end if;
   if op='create' then
     if (select count(*) from sm_private.rooms where owner_id=me)>=20 then raise exception 'Group limit'; end if;
     insert into sm_private.rooms(gid,owner_id) values(g,me) on conflict do nothing;

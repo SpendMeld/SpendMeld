@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:js_interop';
 
 import 'package:spendmeld/sync/engine.dart';
-import 'package:spendmeld/sync/relay.dart';
+import 'package:spendmeld/sync/postgres.dart';
 
 @JS('spendMeldSync')
 external set _open(JSFunction open);
@@ -18,7 +18,7 @@ void main() {
           ) {
             final engine = GroupSync(
               url.toDart,
-              SupabaseRelay(url.toDart, key.toDart),
+              groupRelay(url.toDart, key.toDart),
               (value) async {
                 final promise =
                     save.callAsFunction(null, value.toJS) as JSPromise<JSAny?>;

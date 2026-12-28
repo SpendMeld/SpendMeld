@@ -48,6 +48,7 @@ concurrency:
   group: ci-${{ github.ref }}-${{ github.ref == 'refs/heads/main' && github.run_id || 'shared' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
+  SYNC_URL: ${{ vars.SYNC_URL }}
   SUPABASE_URL: ${{ vars.SUPABASE_URL }}
   SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
   API_URL: ${{ vars.API_URL }}
@@ -70,7 +71,10 @@ jobs:
           fetch-depth: 0
       - run: |
           python3 -m unittest discover -s .github/ci
-          if [[ -n "$SUPABASE_URL" || -n "$SUPABASE_PUBLISHABLE_KEY" ]]; then
+          if [[ -n "$SYNC_URL" ]]; then
+            [[ -z "$SUPABASE_URL" && -z "$SUPABASE_PUBLISHABLE_KEY" ]]
+            [[ "$SYNC_URL" =~ ^https://[a-z0-9.-]+(:[0-9]{1,5})?$ ]]
+          elif [[ -n "$SUPABASE_URL" || -n "$SUPABASE_PUBLISHABLE_KEY" ]]; then
             [[ "$SUPABASE_URL" =~ ^https://[a-z0-9]{12,32}\.supabase\.co$ ]]
             [[ "$SUPABASE_PUBLISHABLE_KEY" =~ ^sb_publishable_[a-zA-Z0-9_-]{12,128}$ ]]
           fi
@@ -228,7 +232,11 @@ jobs:
           node-version: 26
       - uses: ./.github/actions/flutter
       - run: npm ci --ignore-scripts
-      - run: bash .github/ci/check-sync.sh --browser
+      - run: |
+          npx --no-install biome lint deploy/relay scripts/sync-browser.mjs
+          PGOWNER_PASSWORD=ci-owner RELAY_PASSWORD=ci-relay docker compose -f deploy/relay/compose.yaml config --quiet
+          docker build -f deploy/relay/Dockerfile -t spendmeld-relay:ci .
+          bash .github/ci/check-sync.sh --browser
         env:
           CHROME_PATH: /usr/bin/google-chrome
   native:
@@ -266,7 +274,7 @@ jobs:
         run: |
           export JAVA_HOME="$JAVA_HOME_21_X64"
           flutter config --jdk-dir="$JAVA_HOME"
-          flutter build apk --debug --no-pub --dart-define="SUPABASE_URL=${SUPABASE_URL:-}" --dart-define="SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY:-}"
+          flutter build apk --debug --no-pub --dart-define="SYNC_URL=${SYNC_URL:-${SUPABASE_URL:-}}" --dart-define="SUPABASE_URL=${SUPABASE_URL:-}" --dart-define="SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY:-}"
           cd android
           ./gradlew --no-daemon :app:lintDebug
       - name: Verify APK and AAB with a disposable CI identity
@@ -296,7 +304,7 @@ jobs:
         run: |
           pod --version
           xcodebuild -version
-          flutter build ios --simulator --debug --no-codesign --no-pub --dart-define="SUPABASE_URL=${SUPABASE_URL:-}" --dart-define="SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY:-}"
+          flutter build ios --simulator --debug --no-codesign --no-pub --dart-define="SYNC_URL=${SYNC_URL:-${SUPABASE_URL:-}}" --dart-define="SUPABASE_URL=${SUPABASE_URL:-}" --dart-define="SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY:-}"
           xcodebuild -list -workspace ios/Runner.xcworkspace
       - name: Package iOS Simulator app
         if: runner.os == 'macOS' && (env.PREVIEW_TAG != '' || github.ref_type == 'tag')
@@ -311,7 +319,7 @@ jobs:
           mkdir -p ../out
           ditto -c -k --keepParent "$app" "../out/SpendMeld-$version-ios-simulator.zip"
       - if: runner.os == 'macOS'
-        run: flutter build ios --release --no-codesign --no-pub --dart-define="SUPABASE_URL=${SUPABASE_URL:-}" --dart-define="SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY:-}"
+        run: flutter build ios --release --no-codesign --no-pub --dart-define="SYNC_URL=${SYNC_URL:-${SUPABASE_URL:-}}" --dart-define="SUPABASE_URL=${SUPABASE_URL:-}" --dart-define="SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY:-}"
       - if: env.PREVIEW_TAG != '' || (runner.os == 'macOS' && github.ref_type == 'tag')
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -371,7 +379,7 @@ jobs:
       - uses: ./.github/actions/flutter
       - run: |
           cd application
-          flutter build ios --release --no-codesign --no-pub --dart-define="API_URL=$API_URL" --dart-define="SUPABASE_URL=${SUPABASE_URL:-}" --dart-define="SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY:-}"
+          flutter build ios --release --no-codesign --no-pub --dart-define="API_URL=$API_URL" --dart-define="SYNC_URL=${SYNC_URL:-${SUPABASE_URL:-}}" --dart-define="SUPABASE_URL=${SUPABASE_URL:-}" --dart-define="SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY:-}"
       - id: sign
         env:
           CERT: ${{ secrets.IOS_P12_BASE64 }}
