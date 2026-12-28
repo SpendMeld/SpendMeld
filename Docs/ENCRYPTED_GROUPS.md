@@ -12,13 +12,13 @@
 4. Keep `sm_private` out of the exposed Data API schemas. Verify that `public.sm_wakes` is in the `supabase_realtime` publication. Payload tables do not need publication. Check that Realtime and the Data API are enabled.
 5. Copy the project URL and client **publishable** key from Connect or the project's API settings. Use `https://PROJECT_REF.supabase.co` without a trailing slash and an `sb_publishable_…` key. Never use a service-role key, secret key, personal access token or database password in app code, CI logs or invitation messages.
 
-Run these checks in the SQL editor. Expect one publication row and two function names. The last statement should return true, false and false.
+Run these checks in the SQL editor. Expect one publication row and two public functions with `prosecdef` false. The last statement should return true, false and false.
 
 ```sql
 select tablename from pg_publication_tables
 where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'sm_wakes';
 
-select proname from pg_proc
+select proname, prosecdef from pg_proc
 where pronamespace = 'public'::regnamespace and proname in ('sm_groups', 'sm_sync');
 
 select has_function_privilege('authenticated','public.sm_sync(jsonb)','execute'),
@@ -99,6 +99,8 @@ The [engine](../application/lib/sync/engine.dart) serializes writes. It pushes u
 The [ledger](../application/lib/sync/ledger.dart) uses integer minor units and deterministic rounding. The recorder pays the bill, divided equally among active members. Authors may edit or void their own current bills. Edits retain the original date and participants. Corrections append events. Voiding leaves history intact. A repayment requires an existing debt and credit. Only the recipient can accept or decline it. Acceptance rechecks both balances. Invalid records and stale corrections count as ignored changes. Compare recent activity before submitting a correction.
 
 ## Relay contract
+
+The two public entry points use caller privileges. They delegate to checked private routines resolved when the SQL is installed. Only those private routines have elevated privileges. Clients have no schema access or direct grants to the event tables.
 
 The [Supabase adapter](../application/lib/sync/relay.dart) uses a publishable client key and an authenticated device session. The SDK handles sign-in, refresh and WebSocket setup. Each RPC accepts one JSON argument named `cmd`.
 

@@ -27,6 +27,16 @@ grant usage on schema auth to authenticated;
 create publication supabase_realtime;
 \i deploy/supabase/groups.sql
 \i deploy/supabase/groups.sql
+do $$
+begin
+  if (select count(*) from pg_proc where pronamespace='public'::regnamespace
+      and proname in ('sm_sync','sm_groups') and not prosecdef
+      and has_function_privilege('authenticated',oid,'execute')
+      and not has_function_privilege('anon',oid,'execute')) <> 2
+    or has_schema_privilege('authenticated','sm_private','usage')
+    or has_table_privilege('authenticated','sm_private.events','select')
+  then raise exception 'Unexpected grant or security mode on group RPCs'; end if;
+end $$;
 SQL
 cd application
 dart tool/check_sync.dart

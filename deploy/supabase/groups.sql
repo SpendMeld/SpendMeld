@@ -13,6 +13,8 @@ create table if not exists sm_private.rooms (
   candidate uuid references auth.users(id),
   proof text
 );
+create index if not exists sm_room_owner on sm_private.rooms(owner_id);
+create index if not exists sm_room_candidate on sm_private.rooms(candidate);
 create table if not exists sm_private.members (
   gid uuid references sm_private.rooms on delete cascade,
   member uuid references auth.users(id),
@@ -73,7 +75,7 @@ returns void language sql set search_path='' as $$
 $$;
 revoke all on function sm_private.wake(uuid,uuid) from public, anon, authenticated;
 
-create or replace function public.sm_groups(cmd jsonb)
+create or replace function sm_private.sm_groups(cmd jsonb)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare
   me uuid := auth.uid();
@@ -134,7 +136,7 @@ begin
   return '{}'::jsonb;
 end $$;
 
-create or replace function public.sm_sync(cmd jsonb)
+create or replace function sm_private.sm_sync(cmd jsonb)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare
   me uuid := auth.uid();
@@ -181,6 +183,16 @@ begin
       (select seq,eid,actor,epoch,payload from sm_private.events
         where gid=g and seq>pos order by seq limit 64) e),'[]'::jsonb));
 end $$;
+-- Resolve the private routines at definition time. The authenticated role
+-- can use only the two checked entry points, with no schema or table grants.
+revoke all on function sm_private.sm_groups(jsonb), sm_private.sm_sync(jsonb) from public, anon, authenticated;
+grant execute on function sm_private.sm_groups(jsonb), sm_private.sm_sync(jsonb) to authenticated;
+create or replace function public.sm_groups(cmd jsonb)
+returns jsonb language sql security invoker set search_path=''
+return sm_private.sm_groups(cmd);
+create or replace function public.sm_sync(cmd jsonb)
+returns jsonb language sql security invoker set search_path=''
+return sm_private.sm_sync(cmd);
 revoke all on function public.sm_groups(jsonb), public.sm_sync(jsonb) from public, anon, authenticated;
 grant execute on function public.sm_groups(jsonb), public.sm_sync(jsonb) to authenticated;
 commit;
