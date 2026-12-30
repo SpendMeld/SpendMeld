@@ -21,7 +21,7 @@ dependencies:
   http: ^1.6.0
   qr: ^3.0.2
   pdf: ^3.11.3
-  archive: ^4.0.7
+  archive: ^4.8.3
 dev_dependencies:
   flutter_test:
     sdk: flutter
