@@ -37,32 +37,27 @@ async function check(browser, width, reducedMotion) {
     assert.equal(await page.locator(".menu-toggle").getAttribute("aria-expanded"), "false");
     await page.locator(".menu-toggle").click();
   }
-  await page.locator('nav a[href="./compare.html"]').click();
-  await page.waitForURL("**/compare.html");
-  assert.equal(await page.locator('nav [aria-current="page"]').innerText(), "Compare");
-  assert.equal(await page.locator("tbody tr").count(), 6);
-  assert.doesNotMatch(await page.locator("main").innerText(), /AI finance/i);
-  const upi = page.locator("tbody tr").filter({ hasText: "UPI QR" }).locator("td").first();
-  assert.equal(await upi.innerText(), "In development");
-  assert.ok(await upi.locator(".in-development").evaluate(el =>
-    el.offsetHeight <= 2 * parseFloat(getComputedStyle(el).lineHeight) + 10
-  ), "Payment status should fit on two lines");
+  await page.locator('nav a[href="#compare"]').click();
+  await page.waitForURL("**/index.html#compare");
+  const comparison = page.locator("#compare");
+  await comparison.locator(".compare-body.is-visible").waitFor();
+  assert.equal(await comparison.locator("tbody tr").count(), 5);
+  assert.doesNotMatch(await page.locator("main").textContent(), /AI finance|UPI QR|payment collection/i);
+  assert.equal(await page.locator('a[href*="compare.html"]').count(), 0);
   const apps = ["Splitwise", "Tricount", "YNAB"];
-  const headers = () => page.locator("thead th:visible").allInnerTexts();
+  const headers = () => comparison.locator("thead th:visible").allInnerTexts();
   if (width <= 780) {
     for (const app of apps) {
       await page.locator(".compare-picker label").filter({ hasText: app }).click();
       assert.deepEqual(await headers(), ["Feature", "SpendMeld", app]);
-      assert.equal(await page.locator("tbody td:visible").count(), 12);
+      assert.equal(await comparison.locator("tbody td:visible").count(), 10);
     }
   } else {
     assert.deepEqual(await headers(), ["Feature", "SpendMeld", ...apps]);
   }
   assert.ok(await page.locator(".compare-card").evaluate(el => el.scrollWidth <= el.clientWidth));
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
-  await page.locator(".site-header .brand").click();
-  await page.waitForURL("**/index.html");
-  assert.match(await page.locator("details").filter({ hasText: "UPI QR" }).textContent(), /in development/);
+  assert.equal(await page.locator('.footer-links a[href="#compare"]').count(), 1);
   assert.deepEqual(errors, []);
   console.log("Passed", width, reducedMotion);
   await page.close();
