@@ -16,6 +16,7 @@ import '../data/card_details.dart';
 import '../data/finance.dart';
 import '../data/ledger.dart';
 import '../data/money.dart';
+import '../data/sms.dart';
 import '../data/reports.dart';
 import '../data/upi.dart';
 import '../data/vault.dart';
@@ -27,6 +28,7 @@ part 'finance_tools.dart';
 part 'groups.dart';
 part 'tools.dart';
 part 'settings.dart';
+part 'sms_review.dart';
 part 'entries.dart';
 
 class Home extends StatefulWidget {
@@ -63,7 +65,73 @@ class _HomeState extends State<Home> {
   @override
   void initState() {
     super.initState();
-    reload();
+    lifecycle = AppLifecycleListener(onResume: checkSms);
+    reload().then((_) => checkSms());
+  }
+
+  late final AppLifecycleListener lifecycle;
+  late final sms = SmsQueue('${db.api?.origin ?? "offline"}|${db.me}');
+  bool reviewing = false;
+
+  @override
+  void dispose() {
+    lifecycle.dispose();
+    super.dispose();
+  }
+
+  Future<void> checkSms({bool settings = false}) async {
+    if (!mounted ||
+        reviewing ||
+        busy ||
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+    if (c != 'INR') {
+      if (settings) {
+        message(context, 'Switch to the INR ledger to review bank SMS.');
+      }
+      return;
+    }
+    reviewing = true;
+    try {
+      await sms.load();
+      String? warning;
+      if (!settings && sms.enabled && Platform.isAndroid && mounted) {
+        try {
+          await sms.scan();
+        } catch (_) {
+          warning =
+              'Scan unavailable. Check SMS permission or paste a message.';
+        }
+      }
+      if (!mounted ||
+          c != 'INR' ||
+          busy ||
+          ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
+      setState(() {});
+      if (!settings && sms.drafts.isEmpty) {
+        if (warning != null) message(context, warning);
+        return;
+      }
+      await Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => SmsReview(sms, db, account, warning),
+        ),
+      );
+      if (mounted) await reload();
+    } catch (_) {
+      if (mounted && settings) {
+        message(
+          context,
+          'Secure SMS storage unavailable. Unlock your device and retry.',
+        );
+      }
+    } finally {
+      reviewing = false;
+    }
   }
 
   Future<void> reload() async {
@@ -253,6 +321,13 @@ class _HomeState extends State<Home> {
         .toList();
     return [
       summary(),
+      if (c == 'INR' && sms.drafts.isNotEmpty)
+        tile(
+          Icons.inbox_outlined,
+          'Pending approvals',
+          '${sms.drafts.length} bank alerts to review',
+          () => checkSms(settings: true),
+        ),
       if (expense > 0) heading('Spending by category'),
       for (final t in totals.entries.where((e) => e.value > 0))
         Padding(

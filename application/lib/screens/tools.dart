@@ -239,6 +239,7 @@ extension _Tools on _HomeState {
     }
     try {
       if (await locker.exists()) await locker.delete();
+      await SmsQueue.storage.delete(key: sms.key);
     } finally {
       if (mounted) widget.lock();
     }

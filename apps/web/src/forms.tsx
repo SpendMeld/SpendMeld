@@ -1,5 +1,6 @@
 import { PhoneForm, type PhoneMode } from "./phone";
-import { factor } from "./finance";
+import { bankAlert } from "./bankAlert";
+import { currency, factor } from "./finance";
 import { Google, SwitchServer, WebStorage } from "./connection";
 import { mobile, unit } from "./finance";
 import { offline, calculate, type Wallet } from "./finance";
@@ -195,6 +196,7 @@ export function EntryForm({
 }) {
   const [requestId] = useState(() => crypto.randomUUID());
   const { data: wallets } = useRead<Wallet[]>(group ? "" : "/wallets", 0);
+  const [alertHint, setAlertHint] = useState("");
   const [formula, setFormula] = useState(initial ? String(initial.amount / factor()) : "");
   let preview = "";
   try {
@@ -251,6 +253,36 @@ export function EntryForm({
         done();
       }}
     >
+      {!group && !initial && currency === "INR" && (
+        <details>
+          <summary>Fill from bank SMS</summary>
+          <label>
+            Paste a completed INR transaction. Never paste OTPs or passwords.
+            <textarea
+              maxLength={800}
+              autoComplete="off"
+              spellCheck={false}
+              onPaste={(event) => {
+                event.preventDefault();
+                const data = bankAlert(event.clipboardData.getData("text/plain"));
+                const form = event.currentTarget.form;
+                if (!data || !form) {
+                  setAlertHint("No clear INR transaction found. Enter the details manually.");
+                  return;
+                }
+                for (const key of ["title", "category", "kind"] as const) {
+                  const field = form.elements.namedItem(key);
+                  if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement)
+                    field.value = data[key];
+                }
+                setFormula(data.amount);
+                setAlertHint("Check the details, date and account before saving.");
+              }}
+            />
+          </label>
+          <small role="status">{alertHint}</small>
+        </details>
+      )}
       {!group && (
         <label>
           Type

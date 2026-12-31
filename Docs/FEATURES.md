@@ -94,3 +94,25 @@ The default destination is a Docker volume on the stack host. Copy encrypted arc
 - [Setup and localhost](SpendMeld-Setup.md) · [Backup operations](BACKUPS.md) · [API](API.md) · [Security](SECURITY.md) · [Test results](VERIFICATION.md) · [Android and Play Store](PLAY_STORE.md) · [iOS](IOS.md)
 
 SpendMeld implements selected bookkeeping and group-expense ideas independently. See [ezBookkeeping](https://github.com/mayswind/ezbookkeeping) and [SplitPro](https://github.com/oss-apps/split-pro) for the reference projects. There is no direct database import, bank feed, automatic currency conversion or synchronization between device and server ledgers.
+
+## Bank SMS review
+
+Use the INR ledger and open **More → Profile and settings → SMS expense review**. This is optional. Adding or editing a draft never affects spending totals.
+
+- **Android** — Enable **Sync bank SMS** and choose from now, the last 7 days or the last 30 days. Android asks for inbox access. SpendMeld reads messages on the device when returning to the unlocked home screen, after unlocking, or when you tap **Scan now**. There is no background receiver. A deleted message cannot be imported later. Disable sync to stop future scans. Revoke SMS access in Android settings to remove the OS permission.
+- **Android and iPhone** — Use **Paste SMS** for a single alert without inbox access. On reopening the ledger, the pending page appears if drafts remain. Dismissing the page keeps the drafts. Reopen them from Overview or settings.
+- **Web app** — Open a new personal transaction in INR and choose **Fill from bank SMS**. Paste a single alert, correct the suggested fields and date, then save or cancel. The browser has no access to your phone inbox or mobile draft queue.
+
+For example, “Rs.450.00 debited at ZOMATO via UPI” suggests ₹450 under Food. Compare it with your bank record. **Edit** changes the draft including date, account, category or amount. **Reject** dismisses it. **Approve** records a personal transaction in the selected offline or connected ledger. Only approved connected entries go through the API. Split a bill separately and reject the personal draft if you already recorded that payment.
+
+### Limits and privacy
+
+English transaction patterns suggest purchases, withdrawals and credits. The default date is receipt time or the form date for pasted text. Transfers may resemble payments. OTPs, unsuccessful payments, refunds and due notices are excluded by pattern. Never paste secrets. Messages are untrusted and suggestions can be incorrect. The mobile queue checks reference numbers or same-day matching text. Two similar alerts can be merged, and a differently worded or manually entered transaction can still duplicate an expense.
+
+Mobile stores pending fields, sync position and duplicate fingerprints in device secure storage per user and workspace. Original messages are not stored with drafts or sent to a server. Resolve drafts before changing phones. A rejected draft is removed, with a fingerprint retained for duplicate checks. Automatic scans prune fingerprints older than 31 days.
+
+### Distribution and verification
+
+Android requires READ_SMS. Installer restrictions or a denied permission can prevent scans. Before Play distribution, declare the permission in Play Console, obtain approval under the [SMS-based money management policy](https://support.google.com/googleplay/android-developer/answer/10208820), and update the privacy disclosures. If approval is unavailable, ship a paste-only variant without the restricted permission or sync control.
+
+On an Android test device use synthetic alerts. Check denial, permission revocation, history selection, duplicate scans, restart before approval, all three decisions, and switching accounts. Confirm no ledger change until approval and no second posting after a repeated scan. Check paste-only behavior on iPhone and web.

@@ -138,6 +138,15 @@ extension _Settings on _HomeState {
         widget.lock,
       ),
     ]),
+    heading('Bank messages'),
+    settingGroup([
+      settingRow(
+        Icons.sms_outlined,
+        'SMS expense review',
+        'Import INR alerts and review pending entries',
+        () => checkSms(settings: true),
+      ),
+    ]),
     heading('Security'),
     settingGroup([
       settingRow(

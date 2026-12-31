@@ -41,16 +41,17 @@ async function check(browser, width, reducedMotion) {
   await page.waitForURL("**/index.html#compare");
   const comparison = page.locator("#compare");
   await comparison.locator(".compare-body.is-visible").waitFor();
-  assert.equal(await comparison.locator("tbody tr").count(), 5);
+  assert.equal(await comparison.locator("tbody tr").count(), 6);
   assert.doesNotMatch(await page.locator("main").textContent(), /AI finance|UPI QR|payment collection/i);
   assert.equal(await page.locator('a[href*="compare.html"]').count(), 0);
+  assert.match(await comparison.textContent(), /Review bank SMS expenses/);
   const apps = ["Splitwise", "Tricount", "YNAB"];
   const headers = () => comparison.locator("thead th:visible").allInnerTexts();
   if (width <= 780) {
     for (const app of apps) {
       await page.locator(".compare-picker label").filter({ hasText: app }).click();
       assert.deepEqual(await headers(), ["Feature", "SpendMeld", app]);
-      assert.equal(await comparison.locator("tbody td:visible").count(), 10);
+      assert.equal(await comparison.locator("tbody td:visible").count(), 12);
     }
   } else {
     assert.deepEqual(await headers(), ["Feature", "SpendMeld", ...apps]);

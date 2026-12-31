@@ -12,6 +12,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        SmsInbox(this, flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.spendmeld.app/locker")
             .setMethodCallHandler { call, result ->
                 if (call.method != "secure") {
@@ -43,6 +44,20 @@ class MainActivity : FlutterActivity() {
                     }
                 }
             }
+    }
+
+    private var smsPermission: MethodChannel.Result? = null
+
+    fun requestInboxAccess(result: MethodChannel.Result) {
+        if (smsPermission != null) return result.success(false)
+        smsPermission = result
+        requestPermissions(arrayOf(android.Manifest.permission.READ_SMS), 5082)
+    }
+
+    override fun onRequestPermissionsResult(code: Int, permissions: Array<out String>, grants: IntArray) {
+        if (code != 5082) return super.onRequestPermissionsResult(code, permissions, grants)
+        smsPermission?.success(grants.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED)
+        smsPermission = null
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
