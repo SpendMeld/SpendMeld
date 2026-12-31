@@ -25,9 +25,9 @@ button { font: inherit; }
 .brand { display: inline-flex; align-items: center; gap: 10px; font: 800 20px var(--display); letter-spacing: -1.1px; }
 .brand img { border-radius: 10px; }
 .brand-dot { color: var(--purple); }
-.site-nav { display: flex; align-items: center; gap: 38px; font-size: 13px; font-weight: 600; }
+.site-nav { display: flex; align-items: center; gap: clamp(14px, 8vw - 64px, 38px); font-size: 13px; font-weight: 600; }
 .site-nav > a:not(.nav-cta) { color: #58595e; transition: color .2s ease; }
-.site-nav > a:not(.nav-cta):hover, .text-link:hover { color: var(--purple); }
+.site-nav > a[aria-current="page"]:not(.nav-cta), .site-nav > a:not(.nav-cta):hover, .text-link:hover { color: var(--purple); }
 .nav-cta { padding: 12px 17px; background: var(--ink); color: white; border-radius: 5px; transition: transform .2s, background .2s; }
 .nav-cta:hover, .button-dark:hover { background: var(--purple); transform: translateY(-2px); }
 .nav-cta span { margin-left: 9px; }

@@ -35,14 +35,43 @@ async function check(browser, width, reducedMotion) {
     await page.locator(".menu-toggle").click();
     await page.locator('nav a[href="#help"]').click();
     assert.equal(await page.locator(".menu-toggle").getAttribute("aria-expanded"), "false");
+    await page.locator(".menu-toggle").click();
   }
+  await page.locator('nav a[href="./compare.html"]').click();
+  await page.waitForURL("**/compare.html");
+  assert.equal(await page.locator('nav [aria-current="page"]').innerText(), "Compare");
+  assert.equal(await page.locator("tbody tr").count(), 6);
+  assert.doesNotMatch(await page.locator("main").innerText(), /AI finance/i);
+  const upi = page.locator("tbody tr").filter({ hasText: "UPI QR" }).locator("td").first();
+  assert.equal(await upi.innerText(), "In development");
+  assert.ok(await upi.locator(".in-development").evaluate(el =>
+    el.offsetHeight <= 2 * parseFloat(getComputedStyle(el).lineHeight) + 10
+  ), "Payment status should fit on two lines");
+  const apps = ["Splitwise", "Tricount", "YNAB"];
+  const headers = () => page.locator("thead th:visible").allInnerTexts();
+  if (width <= 780) {
+    for (const app of apps) {
+      await page.locator(".compare-picker label").filter({ hasText: app }).click();
+      assert.deepEqual(await headers(), ["Feature", "SpendMeld", app]);
+      assert.equal(await page.locator("tbody td:visible").count(), 12);
+    }
+  } else {
+    assert.deepEqual(await headers(), ["Feature", "SpendMeld", ...apps]);
+  }
+  assert.ok(await page.locator(".compare-card").evaluate(el => el.scrollWidth <= el.clientWidth));
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+  await page.locator(".site-header .brand").click();
+  await page.waitForURL("**/index.html");
+  assert.match(await page.locator("details").filter({ hasText: "UPI QR" }).textContent(), /in development/);
   assert.deepEqual(errors, []);
   console.log("Passed", width, reducedMotion);
   await page.close();
 }
 
 (async () => {
-  const browser = await chromium.launch({ channel: "chrome" });
+  const browser = await chromium.launch(process.env.CHROME_PATH
+    ? { executablePath: process.env.CHROME_PATH }
+    : { channel: "chrome" });
   try {
     for (const width of [320, 390, 768, 1024, 1440]) await check(browser, width, "no-preference");
     await check(browser, 390, "reduce");

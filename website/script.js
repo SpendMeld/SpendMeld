@@ -38,7 +38,7 @@ if (reducedMotion || !("IntersectionObserver" in window)) {
 // Measure only while the illustration is visible. No continuous animation loop.
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
 const field = document.querySelector(".coin-field");
-if ("IntersectionObserver" in window) {
+if (field && "IntersectionObserver" in window) {
   let visible = false;
   let frame = 0;
   function paint() {
@@ -98,9 +98,11 @@ function calculate() {
     ? `${extra} × ${amount(each + 1)} + ${count - extra} × ${amount(each)}`
     : `${amount(each)} each`;
 }
-bill.addEventListener("input", calculate);
-people.addEventListener("input", calculate);
-calculate();
-document.querySelector('a[href="#sharing"]').addEventListener("click", () => {
+if (bill && people && shares) {
+  bill.addEventListener("input", calculate);
+  people.addEventListener("input", calculate);
+  calculate();
+}
+document.querySelector('a[href="#sharing"]')?.addEventListener("click", () => {
   document.querySelector("#sharing").open = true;
 });
