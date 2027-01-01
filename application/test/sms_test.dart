@@ -68,6 +68,16 @@ void main() {
   testWidgets(
     'removes legacy inbox settings without losing drafts or duplicate checks',
     (tester) async {
+      // Model an upgrade on a device that supports SMS. Even here, old
+      // settings must not authorize an inbox read or trigger a prompt.
+      final calls = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SmsQueue.channel,
+        (call) async {
+          calls.add(call.method);
+          return true;
+        },
+      );
       final q = SmsQueue('test');
       final draft = parseAlert(alert, now)!;
       await SmsQueue.storage.write(
@@ -79,6 +89,10 @@ void main() {
         }),
       );
       await q.load();
+      expect(q.supported, isTrue);
+      expect(q.enabled, isFalse);
+      await q.sync();
+      expect(calls, ['supported']);
       expect(q.drafts.single['requestId'], draft['requestId']);
       final stored = await SmsQueue.storage.read(key: q.key);
       expect(jsonDecode(stored!), isNot(contains('since')));
@@ -150,6 +164,13 @@ void main() {
   testWidgets(
     'unlock shows pending, edit stays pending, approve posts once and reject discards',
     (tester) async {
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SmsQueue.channel,
+        (call) async {
+          expect(call.method, 'supported');
+          return false;
+        },
+      );
       final book = _Book();
       final q = SmsQueue('offline|${book.me}')
         ..add(alert, now)
