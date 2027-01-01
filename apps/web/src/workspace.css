@@ -254,3 +254,115 @@ dialog:has(> .preferences) {
   border-radius: 16px;
   margin: 0 auto 12px;
 }
+
+/* Sign-in, registration and account editing */
+.login .gate {
+  background: var(--bg);
+  border-radius: 24px;
+  margin-right: 18px;
+  padding: clamp(20px, 3vw, 44px);
+  gap: 22px;
+  min-width: 0;
+}
+.login .gate section {
+  width: min(100%, 450px);
+  border-radius: 24px;
+  padding: clamp(18px, 2.3vw, 32px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 14px 45px #22204e0a;
+}
+.access-title,
+.profile-sample {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  overflow-wrap: anywhere;
+}
+.access-title {
+  margin-bottom: 20px;
+}
+.access-title h1 {
+  font-size: clamp(23px, 2.1vw, 29px);
+}
+.gate .access-title p {
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+.access-title > span,
+.profile-sample > span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+  background: linear-gradient(145deg, #362a98, #594edc);
+  color: #94ffdc;
+}
+.access-title svg {
+  width: 23px;
+  height: 23px;
+}
+.access-password > div {
+  position: relative;
+  margin-top: 6px;
+}
+.access-password input {
+  width: 100%;
+  padding-right: 48px;
+}
+.access-password button {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  translate: 0 -50%;
+  border: 0;
+  background: transparent;
+  width: 40px;
+  padding: 0;
+  color: var(--muted);
+}
+.login .gate form input,
+.login .gate form .primary,
+.device form input {
+  min-height: 48px;
+  border-radius: 12px;
+}
+.profile-sample {
+  padding: 14px;
+  background: var(--tint);
+  border-radius: 14px;
+  margin: 10px 0;
+}
+.profile-edit summary svg {
+  vertical-align: middle;
+  margin-right: 5px;
+  color: var(--accent);
+}
+@media (max-width: 900px) {
+  .login .gate {
+    margin-right: 0;
+    padding: 16px;
+  }
+}
+@media (max-width: 500px) {
+  .login .gate {
+    padding: 14px 0;
+    background: transparent;
+  }
+  .login .gate section {
+    margin-block: 0;
+  }
+  .access-title {
+    align-items: flex-start;
+  }
+  .access-title > span {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+  }
+  .login input {
+    font-size: 16px;
+  }
+}

@@ -53,3 +53,7 @@ Replace the example origin with the public SpendMeld site or omit the define for
 5. Complete the testing requirements shown in Play Console, resolve pre-launch findings, submit for review and monitor a staged rollout. Keep corresponding GPL source, build instructions and notices available with each release.
 
 See [Flutter's Android release guide](https://docs.flutter.dev/deployment/android) and [Google Play developer help](https://support.google.com/googleplay/android-developer/). The GitHub workflow creates debug builds only and never publishes.
+
+## Choosing the Android package
+
+Use the standard AAB for manual SMS paste. Use the SMS AAB only if automatic money management qualifies as core functionality and Google Play approves the restricted permission declaration. Review [Google’s current policy](https://support.google.com/googleplay/android-developer/answer/10208820), update the store listing, privacy policy and Data safety answers, and demonstrate the opt-in and refusal flows. This app does not send SMS or run a background SMS receiver. Permission approval is not guaranteed. Never submit preview-signed packages.

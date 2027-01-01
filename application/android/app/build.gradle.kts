@@ -28,6 +28,11 @@ android {
         versionName = flutter.versionName
     }
 
+    // The standard APK must remain installable without declaring SMS access.
+    if (providers.environmentVariable("SPENDMELD_BANK_SMS").orNull == "1") {
+        sourceSets.getByName("release").manifest.srcFile("src/bankSms/AndroidManifest.xml")
+    }
+
     val uploadStore = System.getenv("ANDROID_KEYSTORE_PATH")
     if (!uploadStore.isNullOrBlank()) {
         signingConfigs.create("upload") {

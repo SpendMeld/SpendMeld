@@ -31,6 +31,56 @@ class _SmsReviewState extends State<SmsReview> {
     }
   }
 
+  late final AppLifecycleListener lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    lifecycle = AppLifecycleListener(
+      onResume: () {
+        if (mounted &&
+            queue.enabled &&
+            ModalRoute.of(context)?.isCurrent == true) {
+          perform(queue.sync);
+        }
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    lifecycle.dispose();
+    super.dispose();
+  }
+
+  Future<void> toggle() async {
+    if (queue.enabled) {
+      await queue.disable();
+      notice = 'Import stopped. Existing drafts stay here. Revoke SMS permission in Android settings to remove device access.';
+      return;
+    }
+    final choice = await ask(
+      context,
+      'Read bank alerts?',
+      [
+        const Field(
+          'period',
+          'Include messages',
+          choices: ['From now', 'Last 7 days', 'Last 30 days'],
+          value: 'From now',
+        ),
+      ],
+      hint: 'Android grants access to your entire SMS inbox. SpendMeld checks messages on this phone when you unlock or return. It keeps matching INR drafts and duplicate checks here. Raw messages stay on your phone. Only approved entries go to your chosen ledger. You can turn this off anytime or paste an alert instead.',
+      submit: 'Allow access',
+    );
+    if (choice == null || !mounted) return;
+    await queue.enable(switch (choice['period']) {
+      'Last 7 days' => 7,
+      'Last 30 days' => 30,
+      _ => 0,
+    });
+  }
+
   Future<void> paste() async {
     final data = await ask(
       context,
@@ -154,10 +204,31 @@ class _SmsReviewState extends State<SmsReview> {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              const Text(
-                'Copy a completed INR transaction from your bank message and paste it here. SpendMeld cannot read your inbox.',
-              ),
+              if (queue.supported)
+                Card(
+                  child: SwitchListTile(
+                    secondary: const Icon(Icons.sms_outlined),
+                    title: const Text('Automatic SMS import'),
+                    subtitle: Text(
+                      queue.enabled
+                          ? 'Checks new INR alerts when you open or return.'
+                          : 'Review bank alerts before adding them to this ledger.',
+                    ),
+                    value: queue.enabled,
+                    onChanged: working ? null : (_) => perform(toggle),
+                  ),
+                )
+              else
+                const Text(
+                  'Copy one completed INR transaction from your bank message and paste it here. This version has no inbox access.',
+                ),
               const SizedBox(height: 12),
+              if (queue.enabled)
+                OutlinedButton.icon(
+                  onPressed: working ? null : () => perform(queue.sync),
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Check for new alerts'),
+                ),
               FilledButton.icon(
                 onPressed: working ? null : () => perform(paste),
                 icon: const Icon(Icons.content_paste),
@@ -170,7 +241,7 @@ class _SmsReviewState extends State<SmsReview> {
                     : 'Approve to save to your offline ledger.',
               ),
               const Text(
-                'Verify the amount and date. New drafts use today’s date until you edit them.',
+                'Check the amount and date. Drafts use the date the message arrived or was pasted.',
               ),
               if (working) const Text('Please wait…'),
               if (notice != null)

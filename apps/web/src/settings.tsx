@@ -1,4 +1,4 @@
-import { LockKeyhole } from "lucide-react";
+import { LockKeyhole, PencilLine } from "lucide-react";
 import { useState } from "react";
 import { api, Form, type User } from "./core";
 import { offline } from "./finance";
@@ -13,12 +13,22 @@ export function ProfileSettings({
   rename: (name: string) => void;
   relock: () => void;
 }) {
+  const [draft, change] = useState(user.name);
   const [status, set] = useState("");
   const [revision, clear] = useState(0);
   return (
     <>
-      <details>
-        <summary>Edit display name</summary>
+      <details className="profile-edit">
+        <summary>
+          <PencilLine aria-hidden="true" /> Edit display name
+        </summary>
+        <div className="profile-sample">
+          <span aria-hidden="true">{[...draft.trim()][0]?.toUpperCase() || "?"}</span>
+          <div>
+            <strong>{draft.trim() || "Your name"}</strong>
+            <small>Shown on new shared bills</small>
+          </div>
+        </div>
         <Form
           action="Save name"
           submit={async (d) => {
@@ -26,13 +36,24 @@ export function ProfileSettings({
             if (!name) throw Error("Enter a display name.");
             if (offline) await editVault(name);
             else await api("/account/profile", { name });
+            change(name);
             rename(name);
             set("Display name saved.");
           }}
         >
           <label>
             Display name
-            <input name="name" defaultValue={user.name} maxLength={40} required />
+            <input
+              name="name"
+              value={draft}
+              autoComplete="name"
+              onChange={(e) => {
+                change(e.target.value);
+                set("");
+              }}
+              maxLength={40}
+              required
+            />
           </label>
         </Form>
       </details>

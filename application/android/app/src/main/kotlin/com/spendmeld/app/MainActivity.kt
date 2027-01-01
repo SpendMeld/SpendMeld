@@ -8,10 +8,12 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private var pending: Pair<ByteArray, MethodChannel.Result>? = null
+    private val bankAlerts = BankAlerts(this)
     private val saveQr = 5081
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        bankAlerts.attach(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.spendmeld.app/locker")
             .setMethodCallHandler { call, result ->
                 if (call.method != "secure") {
@@ -43,6 +45,13 @@ class MainActivity : FlutterActivity() {
                     }
                 }
             }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int, permissions: Array<out String>, grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        bankAlerts.permissionResult(requestCode)
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {

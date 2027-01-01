@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'money.dart';
@@ -13,7 +14,7 @@ RowData? parseAlert(String body, DateTime received) {
   bool matches(String pattern) =>
       RegExp(pattern, caseSensitive: false).hasMatch(text);
   if (matches(
-    r'\b(otp|password|pin|verification|cvv|one.time|failed|declined|unsuccessful|reversed|refund\w*|pending|due|scheduled|requested|will be|not|limit|reward\w*)\b',
+    r'\b(otp|password|passcode|pin|verification|cvv|one.time|failed|declined|unsuccessful|reversed|refund\w*|pending|due|scheduled|requested|will be|not|limit|reward\w*)\b',
   )) {
     return null;
   }
@@ -70,6 +71,61 @@ RowData? parseAlert(String body, DateTime received) {
 // Device-only state. Never serialize the SMS body, sender or transaction reference.
 class SmsQueue {
   static const storage = FlutterSecureStorage();
+  static const channel = MethodChannel('com.spendmeld.app/bank-alerts');
+  bool supported = false;
+  int? _cursor;
+  bool get enabled => supported && _cursor != null;
+
+  Future<void> enable(int days) async {
+    if (!supported || ![0, 7, 30].contains(days)) return;
+    final start = DateTime.now().subtract(Duration(days: days));
+    if (await channel.invokeMethod<bool>('authorize') != true) {
+      throw const FormatException(
+        'SMS access unavailable. You can paste a message instead.',
+      );
+    }
+    _cursor = start.millisecondsSinceEpoch;
+    await save();
+    await sync();
+  }
+
+  Future<void> disable() async {
+    _cursor = null;
+    await save();
+  }
+
+  Future<void> sync() async {
+    if (!enabled) return;
+    final from = _cursor!;
+    final until = DateTime.now().millisecondsSinceEpoch;
+    if (from >= until) return;
+    try {
+      final alerts = await channel.invokeListMethod<dynamic>('read', {
+        'from': from,
+        'until': until,
+      });
+      if (alerts == null) {
+        throw const FormatException('No response from the inbox. Try again.');
+      }
+      if (_cursor != from) return;
+      for (final m in alerts) {
+        add(m['text'], DateTime.fromMillisecondsSinceEpoch(m['at']));
+      }
+      _cursor = until;
+      await save();
+    } on PlatformException catch (error) {
+      if (error.code == 'denied') {
+        await disable();
+        throw const FormatException(
+          'SMS access was revoked. Automatic import is off.',
+        );
+      }
+      throw const FormatException(
+        'Could not read bank alerts. Try again or paste one message.',
+      );
+    }
+  }
+
   final String key;
   SmsQueue(String workspace) : key = 'sms_${_digest(workspace)}';
   List<RowData> drafts = [];
@@ -77,19 +133,32 @@ class SmsQueue {
 
   Future<void> load() async {
     final state = jsonDecode(await storage.read(key: key) ?? '{}') as RowData;
+    try {
+      supported = await channel.invokeMethod<bool>('supported') ?? false;
+    } on MissingPluginException {
+      supported = false;
+    }
+    // Old 'since' cursors never constitute consent for this version.
+    _cursor = supported ? state['bankImportFrom'] as int? : null;
     drafts = rows(state['drafts'] ?? []).toList();
     seen = Map<String, int>.from(state['seen'] ?? {});
     final cutoff = DateTime.now()
         .subtract(const Duration(days: 31))
         .millisecondsSinceEpoch;
     seen.removeWhere((_, time) => time < cutoff);
-    // Older Android versions stored an inbox cursor alongside the drafts.
-    if (state.containsKey('since')) await _write();
+    if (state.containsKey('since') ||
+        (!supported && state.containsKey('bankImportFrom'))) {
+      await _write();
+    }
   }
 
   Future<void> _write() => storage.write(
     key: key,
-    value: jsonEncode({'drafts': drafts, 'seen': seen}),
+    value: jsonEncode({
+      'drafts': drafts,
+      'seen': seen,
+      'bankImportFrom': ?_cursor,
+    }),
   );
 
   Future<void> save() async {

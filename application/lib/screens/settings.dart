@@ -143,7 +143,9 @@ extension _Settings on _HomeState {
       settingRow(
         Icons.sms_outlined,
         'SMS expense review',
-        'Paste an INR bank alert and review pending entries',
+        sms.supported
+            ? 'Automatic import and pending INR entries'
+            : 'Paste an INR bank alert and review pending entries',
         () => checkSms(settings: true),
       ),
     ]),
@@ -272,26 +274,33 @@ extension _Settings on _HomeState {
   ];
 
   Future<void> rename() async {
-    final d = await ask(context, 'Edit profile', [
-      Field('name', 'Display name', value: db.user['name'], max: 40),
-    ]);
-    if (d == null) return;
-    if (db.online) {
-      await db.call('/account/profile', d);
-    } else {
-      final v = db.vault!;
-      final next = jsonDecode(jsonEncode(v.state)) as RowData;
-      for (final b in [next, ...(next['ledgers'] as Map).values]) {
-        b['user']['name'] = d['name'];
-        for (final g in rows(b['groups'])) {
-          for (final m in rows(g['members'])) {
-            if (m['uid'] == db.me) m['name'] = d['name'];
+    final saved = await openAccount<bool>(
+      context,
+      AccountMode.profile,
+      name: db.user['name'],
+      email: db.user['email'],
+      server: db.api?.origin.origin,
+      submit: (d) async {
+        if (db.online) {
+          await db.call('/account/profile', d);
+        } else {
+          final v = db.vault!;
+          final next = jsonDecode(jsonEncode(v.state)) as RowData;
+          for (final b in [next, ...(next['ledgers'] as Map).values]) {
+            b['user']['name'] = d['name'];
+            for (final g in rows(b['groups'])) {
+              for (final m in rows(g['members'])) {
+                if (m['uid'] == db.me) m['name'] = d['name'];
+              }
+            }
           }
+          await v.save(next);
         }
-      }
-      await v.save(next);
-    }
-    db.user['name'] = d['name'];
+        db.user['name'] = d['name'];
+        return true;
+      },
+    );
+    if (saved == true && mounted) message(context, 'Profile updated.');
   }
 
   Future<void> changePassword(bool card) async {

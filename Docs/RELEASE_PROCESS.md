@@ -70,3 +70,9 @@ flowchart TD
 Expected assets are SpendMeld-v1.0.0-android.apk, SpendMeld-v1.0.0-android.aab, SHA256SUMS.txt and either the signed SpendMeld-v1.0.0-ios.ipa for App Store Connect or SpendMeld-v1.0.0-ios-simulator.zip for testing on a Mac. Download all listed assets into a clean folder and run `sha256sum -c SHA256SUMS.txt` on Linux or `shasum -a 256 -c SHA256SUMS.txt` on macOS. For one file compare its digest with its line in the manifest. Obtain the manifest from the official release.
 
 For production dispatch, select an existing stable tag. A manual run on main only checks the build. Retry transient failures using the failed jobs. Inspect any unpublished draft before retrying and never overwrite a published release. If App Store Connect has accepted a build, avoid uploading it again. Apple processing, beta tester access, privacy disclosures, export compliance and store review remain separate. Publish the approved invitation or listing in the README when available. For code fixes use a new version, build number and tag.
+
+## Android SMS edition
+
+Each Android build produces both standard and SMS editions with matching signatures within the run. The standard APK and bundle keep the original names and exclude SMS permissions. The optional `-android-sms.apk` and `-android-sms.aab` use the same package ID, version and signing key. They are alternative builds. Pick only one for a given store version. Both are included in the checksum list.
+
+For a local release build, set `SPENDMELD_BANK_SMS=1` only for the SMS build, for example `SPENDMELD_BANK_SMS=1 flutter build appbundle --release` in `application/`. The release manifest overlay adds READ_SMS. Standard builds omit it. Use a permitted installer and approved distribution channel. Do not disable Play Protect. A GitHub preview is not a Google Play approval.

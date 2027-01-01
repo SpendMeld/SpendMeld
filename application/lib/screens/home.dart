@@ -24,6 +24,7 @@ import '../widgets/forms.dart';
 import '../widgets/payment_dialog.dart';
 import '../widgets/bank_card.dart';
 import 'welcome.dart';
+import 'account.dart';
 part 'finance_tools.dart';
 part 'groups.dart';
 part 'tools.dart';
@@ -95,6 +96,13 @@ class _HomeState extends State<Home> {
     reviewing = true;
     try {
       await sms.load();
+      if (mounted && !settings && sms.enabled && c == 'INR') {
+        try {
+          await sms.sync();
+        } on FormatException catch (e) {
+          if (mounted) message(context, e.message);
+        }
+      }
       if (!mounted ||
           c != 'INR' ||
           busy ||

@@ -4,9 +4,10 @@ import { Modal } from "./core";
 function PrivateTools() {
   return (
     <p>
-      Bank SMS review only processes the transaction text you paste on your device. SpendMeld
-      does not read your inbox. Mobile drafts stay on your device. Saving an entry sends the
-      reviewed fields to your selected ledger. Never paste a password or verification code.
+      This web app processes only alerts you paste. The optional SMS edition for Android
+      can read the device inbox after you enable automatic import and grant permission.
+      Matching drafts stay on that device until you approve or reject them. Raw messages
+      stay on your device. Only saved entries reach your chosen ledger. Never paste a password or OTP.
       UPI details are used on this device to draw your QR. Sharing the image discloses the encoded
       payment details. Encrypted card details are local to this installation and excluded from reports
       and SpendMeld backups. Full card mode stores the holder, number, expiry and CVV only in your

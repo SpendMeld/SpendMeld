@@ -12,6 +12,7 @@ import '../data/vault.dart';
 import '../data/ledger.dart';
 import '../data/money.dart';
 import '../widgets/forms.dart';
+import 'account.dart';
 
 const pass = Field('password', 'Passphrase', secret: true, max: 128);
 Future<RowData?> verifyPhone(
@@ -118,36 +119,25 @@ class _WelcomeState extends State<Welcome> {
     }
     final create = !exists && !restore;
     if (!mounted) return;
-    final d = await ask(
+    final vault = await openAccount<Vault>(
       context,
       create
-          ? 'Set up your ledger'
+          ? AccountMode.createVault
           : restore
-          ? 'Restore backup'
-          : 'Unlock vault',
-      [
-        if (create) const Field('name', 'Your name', max: 40),
-        pass,
-        if (create)
-          const Field('repeat', 'Repeat passphrase', secret: true, max: 128),
-      ],
-      submit: create ? 'Create ledger' : 'Unlock',
-      hint: create
-          ? 'Choose a name and 12–128 character passphrase. Keep it safe. Only you can unlock your ledger.'
-          : 'Enter the original vault passphrase.',
+          ? AccountMode.restore
+          : AccountMode.unlock,
+      submit: (data) async {
+        final v = await Vault.open(
+          file,
+          data['password']!,
+          initial: create ? newVault(data['name']!) : null,
+          restore: imported,
+        );
+        if (restore) await v.save(v.state);
+        return v;
+      },
     );
-    if (d == null) return;
-    if (create && d['password'] != d['repeat']) {
-      throw const FormatException('Passphrases do not match.');
-    }
-    final v = await Vault.open(
-      file,
-      d['password']!,
-      initial: create ? newVault(d['name']!) : null,
-      restore: imported,
-    );
-    if (restore) await v.save(v.state);
-    if (mounted) widget.enter(Ledger.offline(v));
+    if (mounted && vault != null) widget.enter(Ledger.offline(vault));
   }
 
   Future<void> login(String kind) async {
@@ -186,12 +176,12 @@ class _WelcomeState extends State<Welcome> {
       }
     } else {
       final register = kind == 'register';
-      final d = await ask(context, register ? 'Create account' : 'Sign in', [
-        if (register) const Field('name', 'Name', max: 40),
-        const Field('email', 'Email', max: 254),
-        const Field('password', 'Password', secret: true, max: 128),
-      ], submit: register ? 'Create' : 'Sign in');
-      if (d != null) user = await api.call('/$kind', data: d);
+      user = await openAccount<RowData>(
+        context,
+        register ? AccountMode.register : AccountMode.login,
+        server: api.origin.origin,
+        submit: (data) async => await api.call('/$kind', data: data) as RowData,
+      );
     }
     if (mounted && user != null) {
       server = null;
@@ -204,7 +194,7 @@ class _WelcomeState extends State<Welcome> {
     body: SafeArea(
       child: Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(20),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 440),
             child: Column(
@@ -219,7 +209,7 @@ class _WelcomeState extends State<Welcome> {
                       end: Alignment.bottomRight,
                     ),
                   ),
-                  padding: const EdgeInsets.all(24),
+                  padding: const EdgeInsets.all(20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -245,8 +235,8 @@ class _WelcomeState extends State<Welcome> {
                       const SizedBox(height: 32),
                       Text(
                         online
-                            ? 'Split bills together'
-                            : 'Your money, your space',
+                            ? 'Your shared workspace'
+                            : 'Your private ledger',
                         style: const TextStyle(
                           fontSize: 26,
                           fontWeight: FontWeight.w700,
@@ -289,8 +279,17 @@ class _WelcomeState extends State<Welcome> {
                 ),
                 const SizedBox(height: 18),
                 Card(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                  ),
                   child: SwitchListTile(
-                    title: const Text('Use remote database'),
+                    secondary: Icon(
+                      online ? Icons.cloud_done_outlined : Icons.cloud_outlined,
+                    ),
+                    title: const Text(
+                      'Use remote database',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
                     subtitle: Text(
                       online
                           ? 'Connected mode • Internet required'
@@ -343,7 +342,14 @@ class _WelcomeState extends State<Welcome> {
                     child: const Text('Connect'),
                   ),
                 ] else ...[
-                  Text(server!.origin.origin, textAlign: TextAlign.center),
+                  Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.dns_outlined),
+                      title: Text(server!.origin.origin),
+                      subtitle: const Text('Connected workspace'),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
                   if (options!['google'] == true)
                     FilledButton(
                       onPressed: () => run(() => login('google')),
@@ -355,14 +361,19 @@ class _WelcomeState extends State<Welcome> {
                       child: const Text('Continue with phone'),
                     ),
                   if (options!['passwords'] == true)
-                    OutlinedButton(
+                    FilledButton.icon(
+                      icon: const Icon(Icons.alternate_email),
                       onPressed: () => run(() => login('login')),
-                      child: const Text('Sign in with email'),
+                      label: const Text('Sign in with email'),
                     ),
                   if (options!['registration'] == true)
-                    TextButton(
-                      onPressed: () => run(() => login('register')),
-                      child: const Text('Create account'),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: OutlinedButton.icon(
+                        icon: const Icon(Icons.person_add_alt),
+                        onPressed: () => run(() => login('register')),
+                        label: const Text('Create account'),
+                      ),
                     ),
                   if (options!['google'] != true &&
                       options!['phone'] == 'off' &&

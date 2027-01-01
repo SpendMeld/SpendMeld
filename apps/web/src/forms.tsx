@@ -7,7 +7,7 @@ import { offline, calculate, type Wallet } from "./finance";
 import { type Personal, useRead } from "./core";
 import { PrivacyLink } from "./privacy";
 import { useState } from "react";
-import { ArrowUpRight, Check, Users, Smartphone } from "lucide-react";
+import { ArrowUpRight, Check, Users, Smartphone, Eye, EyeOff, UserPlus, LogIn } from "lucide-react";
 import { api, Brand, Form, CategoryField, money, today, minor, type User, type Detail } from "./core";
 export function Login({ done }: { done: (u: User) => void }) {
   const { data: options, error } = useRead<{
@@ -19,6 +19,7 @@ export function Login({ done }: { done: (u: User) => void }) {
   }>("/options", 0);
   const [phone, setPhoneLogin] = useState(false);
   const [register, set] = useState(false);
+  const [visible, reveal] = useState(false);
   const [people, choose] = useState(3);
   return (
     <main className="login">
@@ -32,12 +33,21 @@ export function Login({ done }: { done: (u: User) => void }) {
               credentials. Shared amounts remain under a former member label.
             </p>
           )}
-          <h1>{phone ? "Phone sign-in" : register ? "Create your account" : "Welcome back"}</h1>
-          <p>
-            {register
-              ? "Start tracking personal and shared expenses."
-              : "Sign in to your SpendMeld account."}
-          </p>
+          <header className="access-title">
+            <span aria-hidden="true">
+              {phone ? <Smartphone /> : register ? <UserPlus /> : <LogIn />}
+            </span>
+            <div>
+              <h1>{phone ? "Phone sign-in" : register ? "Create your account" : "Welcome back"}</h1>
+              <p>
+                {phone
+                  ? "Verify your number to join your workspace."
+                  : register
+                    ? "Track your spending and share bills with friends."
+                    : "Sign in to your SpendMeld workspace."}
+              </p>
+            </div>
+          </header>
           {!mobile && options?.workspace && <WebStorage workspace={options.workspace} />}
           {error && (
             <p className="error" role="alert">
@@ -55,7 +65,13 @@ export function Login({ done }: { done: (u: User) => void }) {
                   </button>
                 </>
               ) : (
-                <button type="button" onClick={() => setPhoneLogin(true)}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    reveal(false);
+                    setPhoneLogin(true);
+                  }}
+                >
                   <Smartphone />
                   Continue with phone
                 </button>
@@ -94,23 +110,41 @@ export function Login({ done }: { done: (u: User) => void }) {
                     placeholder="you@example.com"
                   />
                 </label>
-                <label>
-                  Password
-                  <input
-                    type="password"
-                    autoComplete={register ? "new-password" : "current-password"}
-                    name="password"
-                    minLength={12}
-                    maxLength={128}
-                    required
-                    placeholder="At least 12 characters"
-                  />
-                </label>
+                <div className="access-password">
+                  <label htmlFor="account-password">Password</label>
+                  <div>
+                    <input
+                      id="account-password"
+                      type={visible ? "text" : "password"}
+                      autoComplete={register ? "new-password" : "current-password"}
+                      name="password"
+                      minLength={12}
+                      maxLength={128}
+                      required
+                      placeholder={register ? "At least 12 characters" : "Enter your password"}
+                    />
+                    <button
+                      type="button"
+                      aria-label={visible ? "Hide characters" : "Show characters"}
+                      aria-pressed={visible}
+                      onClick={() => reveal(!visible)}
+                    >
+                      {visible ? <EyeOff /> : <Eye />}
+                    </button>
+                  </div>
+                </div>
               </Form>
               {options.registration && (
                 <div className="switch">
                   {register ? "Already have an account?" : "New to SpendMeld?"}{" "}
-                  <button type="button" className="link" onClick={() => set(!register)}>
+                  <button
+                    type="button"
+                    className="link"
+                    onClick={() => {
+                      reveal(false);
+                      set(!register);
+                    }}
+                  >
                     {register ? "Sign in" : "Create account"}
                     <ArrowUpRight />
                   </button>

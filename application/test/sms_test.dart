@@ -1,3 +1,5 @@
+import 'package:flutter/services.dart';
+
 import 'dart:convert';
 
 import 'package:spendmeld/data/api.dart';
@@ -88,6 +90,61 @@ void main() {
       await q.load();
       expect(q.drafts, isEmpty);
       expect(q.add(alert, now), isFalse);
+    },
+  );
+  testWidgets(
+    'permission, automatic drafts on unlock, duplicate and revocation handling',
+    (tester) async {
+      final book = _Book();
+      final queue = SmsQueue('offline|${book.me}');
+      int reads = 0;
+      bool granted = false, revoked = false;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SmsQueue.channel,
+        (call) async {
+          if (call.method == 'supported') return true;
+          if (call.method == 'authorize') return granted;
+          expect(call.method, 'read');
+          reads++;
+          if (revoked) throw PlatformException(code: 'denied');
+          return [
+            for (int i = 0; i < 2; i++)
+              {'text': alert, 'at': now.millisecondsSinceEpoch},
+            {'text': 'OTP for Rs.250 paid', 'at': now.millisecondsSinceEpoch},
+          ];
+        },
+      );
+      await queue.load();
+      await queue.sync();
+      await expectLater(queue.enable(7), throwsFormatException);
+      expect(reads, 0);
+      granted = true;
+      await queue.enable(7);
+      expect(reads, 1);
+      expect(queue.drafts, hasLength(1));
+      expect(book.state['entries'], isEmpty);
+      final state = jsonDecode((await SmsQueue.storage.read(key: queue.key))!);
+      expect(state.toString(), isNot(contains('123456789012')));
+      // Simulate reopening the ledger with a new message waiting.
+      state['bankImportFrom'] = DateTime.now()
+          .subtract(const Duration(hours: 1))
+          .millisecondsSinceEpoch;
+      state['drafts'] = [];
+      await SmsQueue.storage.write(key: queue.key, value: jsonEncode(state));
+      await tester.pumpWidget(MaterialApp(home: Home(book, () {}, (_) {})));
+      await tester.pumpAndSettle();
+      expect(reads, 2);
+      expect(find.text('ZOMATO'), findsOneWidget);
+      expect(find.text('Automatic SMS import'), findsOneWidget);
+      expect(book.state['entries'], isEmpty);
+      await SmsQueue.storage.write(key: queue.key, value: jsonEncode(state));
+      revoked = true;
+      await queue.load();
+      await expectLater(queue.sync(), throwsFormatException);
+      await queue.load();
+      expect(queue.enabled, isFalse);
+      await queue.sync();
+      expect(reads, 3);
     },
   );
   testWidgets(
