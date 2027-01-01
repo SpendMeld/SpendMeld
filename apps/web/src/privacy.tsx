@@ -4,10 +4,9 @@ import { Modal } from "./core";
 function PrivateTools() {
   return (
     <p>
-      Bank SMS import is optional. Android can read the inbox on this device with permission.
-      You can also paste a transaction alert. Raw messages stay on the device. Pending mobile
-      drafts are stored locally. Only approved fields are saved to your selected ledger.
-      Disable sync in SMS expense review and revoke SMS access in Android settings at any time.
+      Bank SMS review only processes the transaction text you paste on your device. SpendMeld
+      does not read your inbox. Mobile drafts stay on your device. Saving an entry sends the
+      reviewed fields to your selected ledger. Never paste a password or verification code.
       UPI details are used on this device to draw your QR. Sharing the image discloses the encoded
       payment details. Encrypted card details are local to this installation and excluded from reports
       and SpendMeld backups. Full card mode stores the holder, number, expiry and CVV only in your

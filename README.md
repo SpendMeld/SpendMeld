@@ -8,6 +8,8 @@ Track personal spending, plan budgets and settle shared bills. Use the web app w
 
 Use **CC Manager** to track statements, **Finance Assistant** for on-device questions about your ledger and **Travel Mode** for shared budgets and foreign purchases. [Learn how to use all three](Docs/USER_GUIDE.md#finance-tools-on-web-android-and-ios).
 
+[Review a bank SMS](Docs/FEATURES.md#bank-sms-review) by pasting an INR transaction alert on Android, iPhone or the web. No inbox permission is required.
+
 ## Share a bill across devices
 
 In a Flutter device vault or the optional **sync web build**, open **Split bills → Encrypted groups**. Create a group, send a one-use invite, compare codes with your friend and approve the request. Your device encrypts group changes before sending them. Existing books and groups stay separate. While the panel is open, online members receive updates automatically. Offline changes wait for a connection.
@@ -22,7 +24,7 @@ Choose a Supabase project or a [self-hosted PostgreSQL relay](Docs/SELF_HOSTED_G
 
 Open the newest [release](https://github.com/SpendMeld/SpendMeld/releases) and expand **Assets**. Pick the `-android.apk` or `-ios-simulator.zip` and [verify it](Docs/RELEASE_PROCESS.md) with the matching `SHA256SUMS.txt`. **Previews are for test data only.**
 
-- **Android 7.0+ (API 24)** — Download the APK, verify its checksum and open it. Allow installation from that source if prompted. The preview uses a separate app ID and temporary signing key. Uninstall it before replacing it. Uninstalling erases preview data.
+- **Android 7.0+ (API 24)** — Download the APK, verify its checksum and open it. Keep Play Protect enabled. Each preview uses a temporary signing key. If a previous preview is installed, export and verify your ledger backup before removing it. Uninstalling erases local data, including pending drafts and the card locker, which are excluded from ledger backups.
 - **iOS 15+** — On a Mac, unzip the [Simulator build](Docs/IOS.md#try-the-simulator-build) and drag Runner.app onto an open Xcode Simulator. For a physical iPhone, [build and sign with Xcode](Docs/IOS.md#install-on-an-iphone). No public TestFlight or App Store link is available yet.
 - **Web** — Use a modern browser and your workspace URL. Self-hosting instructions follow below.
 

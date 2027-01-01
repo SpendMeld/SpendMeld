@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'money.dart';
@@ -71,27 +70,31 @@ RowData? parseAlert(String body, DateTime received) {
 // Device-only state. Never serialize the SMS body, sender or transaction reference.
 class SmsQueue {
   static const storage = FlutterSecureStorage();
-  static const channel = MethodChannel('com.spendmeld.app/sms');
   final String key;
   SmsQueue(String workspace) : key = 'sms_${_digest(workspace)}';
-  int? since;
   List<RowData> drafts = [];
   Map<String, int> seen = {};
-  bool get enabled => since != null;
 
   Future<void> load() async {
     final state = jsonDecode(await storage.read(key: key) ?? '{}') as RowData;
-    since = state['since'];
     drafts = rows(state['drafts'] ?? []).toList();
     seen = Map<String, int>.from(state['seen'] ?? {});
+    final cutoff = DateTime.now()
+        .subtract(const Duration(days: 31))
+        .millisecondsSinceEpoch;
+    seen.removeWhere((_, time) => time < cutoff);
+    // Older Android versions stored an inbox cursor alongside the drafts.
+    if (state.containsKey('since')) await _write();
   }
+
+  Future<void> _write() => storage.write(
+    key: key,
+    value: jsonEncode({'drafts': drafts, 'seen': seen}),
+  );
 
   Future<void> save() async {
     try {
-      await storage.write(
-        key: key,
-        value: jsonEncode({'since': since, 'drafts': drafts, 'seen': seen}),
-      );
+      await _write();
     } catch (_) {
       await load();
       rethrow;
@@ -112,21 +115,6 @@ class SmsQueue {
   Future<void> resolve(RowData draft) async {
     seen[draft['fingerprint']] = DateTime.now().millisecondsSinceEpoch;
     drafts.remove(draft);
-    await save();
-  }
-
-  Future<void> scan() async {
-    if (!enabled) return;
-    final now = DateTime.now();
-    final cutoff = now
-        .subtract(const Duration(days: 31))
-        .millisecondsSinceEpoch;
-    final messages = await channel.invokeListMethod<dynamic>('scan', since);
-    for (final m in messages ?? []) {
-      add(m['text'], DateTime.fromMillisecondsSinceEpoch(m['time']));
-    }
-    since = now.millisecondsSinceEpoch;
-    seen.removeWhere((_, time) => time < cutoff);
     await save();
   }
 }

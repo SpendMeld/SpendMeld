@@ -143,7 +143,7 @@ extension _Settings on _HomeState {
       settingRow(
         Icons.sms_outlined,
         'SMS expense review',
-        'Import INR alerts and review pending entries',
+        'Paste an INR bank alert and review pending entries',
         () => checkSms(settings: true),
       ),
     ]),

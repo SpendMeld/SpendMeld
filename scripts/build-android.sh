@@ -16,3 +16,16 @@ cp build/app/outputs/bundle/release/app-release.aab "../out/SpendMeld-$TAG-andro
 signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
 "$signer" verify ../out/*.apk
 "$JAVA_HOME/bin/jarsigner" -verify ../out/*.aab | grep 'jar verified'
+
+# Inspect the packaged manifest, including permissions contributed by plugins.
+aapt="$(dirname "$signer")/aapt"
+permissions=$("$aapt" dump permissions "../out/SpendMeld-$TAG-android.apk")
+printf '%s\n' "$permissions"
+grep -Fq 'android.permission.INTERNET' <<<"$permissions" || {
+  echo 'Could not verify the APK permission list.' >&2
+  exit 1
+}
+if grep -Eq 'android\.permission\.(READ_SMS|RECEIVE_SMS|SEND_SMS|WRITE_SMS|RECEIVE_MMS|RECEIVE_WAP_PUSH|BIND_NOTIFICATION_LISTENER_SERVICE|BIND_ACCESSIBILITY_SERVICE)' <<<"$permissions"; then
+  echo 'Unexpected sensitive permission in APK. Stop publication and review the merged manifest.' >&2
+  exit 1
+fi

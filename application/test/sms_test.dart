@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:spendmeld/data/api.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -62,33 +64,30 @@ void main() {
     },
   );
   testWidgets(
-    'enabled scan produces one durable private draft and remembers rejection',
+    'removes legacy inbox settings without losing drafts or duplicate checks',
     (tester) async {
       final q = SmsQueue('test');
-      var reads = 0;
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SmsQueue.channel,
-        (call) async {
-          reads++;
-          return List.generate(
-            2,
-            (_) => {'time': now.millisecondsSinceEpoch, 'text': alert},
-          );
-        },
+      final draft = parseAlert(alert, now)!;
+      await SmsQueue.storage.write(
+        key: q.key,
+        value: jsonEncode({
+          'since': 1,
+          'drafts': [draft],
+          'seen': <String, int>{},
+        }),
       );
-      await q.scan();
-      expect(reads, 0);
-      q.since = 1;
-      await q.scan();
-      final fresh = SmsQueue('test');
-      await fresh.load();
-      expect(fresh.drafts.length, 1);
+      await q.load();
+      expect(q.drafts.single['requestId'], draft['requestId']);
+      final stored = await SmsQueue.storage.read(key: q.key);
+      expect(jsonDecode(stored!), isNot(contains('since')));
+      expect(q.add(alert, now), isFalse);
       final other = SmsQueue('other');
       await other.load();
       expect(other.drafts, isEmpty);
-      await fresh.resolve(fresh.drafts.single);
-      await fresh.scan();
-      expect(fresh.drafts, isEmpty);
+      await q.resolve(q.drafts.single);
+      await q.load();
+      expect(q.drafts, isEmpty);
+      expect(q.add(alert, now), isFalse);
     },
   );
   testWidgets(
@@ -110,6 +109,8 @@ void main() {
         await tester.pumpAndSettle();
       }
 
+      expect(find.text('Sync bank SMS'), findsNothing);
+      expect(find.text('Scan now'), findsNothing);
       await tap('Reject');
       await q.load();
       expect(q.drafts.length, 1);
@@ -121,6 +122,15 @@ void main() {
       expect(rows(book.state['entries']).single['title'], 'Dinner');
       await q.load();
       expect(q.drafts, isEmpty);
+      await tap('Paste SMS');
+      await tester.enterText(
+        find.byType(TextFormField).first,
+        'INR 150 spent at Swiggy',
+      );
+      await tap('Create draft');
+      await q.load();
+      expect(q.drafts.single['amount'], 15000);
+      expect(rows(book.state['entries']), hasLength(1));
     },
   );
 }

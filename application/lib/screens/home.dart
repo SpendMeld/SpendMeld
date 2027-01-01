@@ -95,15 +95,6 @@ class _HomeState extends State<Home> {
     reviewing = true;
     try {
       await sms.load();
-      String? warning;
-      if (!settings && sms.enabled && Platform.isAndroid && mounted) {
-        try {
-          await sms.scan();
-        } catch (_) {
-          warning =
-              'Scan unavailable. Check SMS permission or paste a message.';
-        }
-      }
       if (!mounted ||
           c != 'INR' ||
           busy ||
@@ -112,14 +103,11 @@ class _HomeState extends State<Home> {
       }
       setState(() {});
       if (!settings && sms.drafts.isEmpty) {
-        if (warning != null) message(context, warning);
         return;
       }
       await Navigator.push(
         context,
-        MaterialPageRoute<void>(
-          builder: (_) => SmsReview(sms, db, account, warning),
-        ),
+        MaterialPageRoute<void>(builder: (_) => SmsReview(sms, db, account)),
       );
       if (mounted) await reload();
     } catch (_) {

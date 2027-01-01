@@ -45,6 +45,8 @@ async function check(browser, width, reducedMotion) {
   assert.doesNotMatch(await page.locator("main").textContent(), /AI finance|UPI QR|payment collection/i);
   assert.equal(await page.locator('a[href*="compare.html"]').count(), 0);
   assert.match(await comparison.textContent(), /Review bank SMS expenses/);
+  assert.match(await comparison.textContent(), /Paste to review/);
+  assert.doesNotMatch(await page.locator("main").textContent(), /Android sync|allow inbox access/i);
   const apps = ["Splitwise", "Tricount", "YNAB"];
   const headers = () => comparison.locator("thead th:visible").allInnerTexts();
   if (width <= 780) {
